@@ -94,7 +94,7 @@
     var notes = (Array.isArray(vm.notes) ? vm.notes : []).filter(Boolean);
     if (w.hidden) notes.unshift('Graf: zadnjih ' + n + ' od ' + w.total + ' ' + (vm.unitWord || 'treninga') + (vm.restWhere ? '; ' + vm.restWhere + '.' : '.'));
     var group = mode === 'static' ? '' : ' role="group" aria-label="' + esc(vm.label || vm.title || '') + '"';
-    var head = '<figure class="bc' + (vm.cls ? ' ' + esc(vm.cls) : '') + (marked ? ' bc-marked' : '') + '"' + (vm.id ? ' id="' + esc(vm.id) + '"' : '') +
+    var head = '<figure class="bc' + (vm.cls ? ' ' + esc(vm.cls) : '') + (marked ? ' bc-marked' : '') + (vm.unit ? ' bc-unit' : '') + '"' + (vm.id ? ' id="' + esc(vm.id) + '"' : '') +
       ' data-mode="' + mode + '" data-sel="' + sel + '"' + (mode === 'static' ? ' role="img" aria-label="' + esc(vm.label || vm.title || '') + '"' : vm.title ? ' aria-labelledby="' + titleId + '"' : '') +
       (vm.height ? ' style="--bc-h:' + Math.round(vm.height) + 'px"' : '') + '>';
     var cap = mode === 'select' ? '<div class="bc-cap"><button type="button" class="bc-step" data-d="-1" aria-label="Prethodni"' + ' aria-disabled="' + (sel === 0) + '">‹</button>' +

@@ -5966,13 +5966,13 @@ function weekLoadHtml(compact){
   let out = head;
   if (anyVl) { const a = avg('vl'), f = v => loadFmt('vl', v);
     out += '<div class="lc"><div class="hd"><span class="t">Snaga · volumen tereta</span><span class="t">zadnjih 8 tjedana</span></div>' + loadHead(f(cur.vl), cur.vl, a, 'od prosjeka 4 tjedna', 'ovaj tjedan') +
-      BarChart.render({ id: 'wk-vl', height: 132, table: false, avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Volumen tereta po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.vl) + pct(cur.vl, a) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
+      BarChart.render({ id: 'wk-vl', height: 132, table: false, unit: 'kg', avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Volumen tereta po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.vl) + pct(cur.vl, a) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
         bars: W.map(w => ({ v: w.vl, date: dm(w.ws), cap: range(w) + ' · ' + f(w.vl) })) }) +
       chartTable(['Tjedan', 'Volumen tereta'], W.slice().reverse().map(w => [range(w), f(w.vl)])) + '</div>'; }
   if (anyM) { const a = avg('m'), f = v => loadFmt('m', v);
     const speedText = w => w.speedUnknown ? (w.hsr > 0 ? f(w.hsr) + ' poznato; dio nije zabilježen' : 'Nije potpuno zabilježeno') : f(w.hsr);
     out += '<div class="lc"><div class="hd"><span class="t">Teren · metri</span><span class="t">zadnjih 8 tjedana</span></div>' + loadHead(f(cur.m), cur.m, a, 'od prosjeka 4 tjedna', 'ovaj tjedan') +
-      BarChart.render({ id: 'wk-m', height: 132, table: false, avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Metri na terenu po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.m) + pct(cur.m, a) + (unknownSpeed ? '; raspodjela brzine nije potpuno zabilježena' : ', od toga brzo trčanje ' + f(cur.hsr)) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
+      BarChart.render({ id: 'wk-m', height: 132, table: false, unit: 'm', avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Metri na terenu po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.m) + pct(cur.m, a) + (unknownSpeed ? '; raspodjela brzine nije potpuno zabilježena' : ', od toga brzo trčanje ' + f(cur.hsr)) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
         bars: W.map(w => ({ segs: unknownSpeed ? [{ v: w.m, cls: 'bt1' }] : [{ v: w.ost, cls: 'bt1' }, { v: w.hsr, cls: 'bt2' }], date: dm(w.ws), cap: range(w) + ' · ' + f(w.m) + ' · brzo ' + speedText(w) })) }) +
       (unknownSpeed ? '<p class="none">Stupci prikazuju ukupne poznate metre. Raspodjela brzog trčanja nije potpuno zabilježena; nepoznati metri nisu prikazani kao sporo trčanje.</p>' : '<div class="lg2"><span><i class="k1"></i>Ostali metri</span><span><i class="k2"></i>Brzo trčanje</span></div>') +
       chartTable(['Tjedan', 'Metri', 'Poznato brzo trčanje'], W.slice().reverse().map(w => [range(w), f(w.m), speedText(w)])) + '</div>'; }

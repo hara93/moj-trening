@@ -292,6 +292,7 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       }
       assert.deepEqual(await smallWords(page, '#progress-info #pg-load .bc'), [], 'Tjedno opterećenje words are at least 13 px');
       assert.ok(await metres.locator('.bc-seg.bt1').count() && await metres.locator('.bc-seg.bt2').count(), 'metres keep their mint/amber split');
+      assert.deepEqual([await vl.locator('.bc-grid i').innerText(), await metres.locator('.bc-grid i').innerText()], ['kg', 'm'], 'the axes say their unit');
       await vl.locator('.bc-bar').nth(5).click();
       assert.match(await vl.locator('.bc-cap p').innerText(), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
       await page.keyboard.press('Escape');
