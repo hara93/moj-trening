@@ -243,6 +243,10 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.ok(await page.locator('[data-load-day-detail="' + date + '"]').isVisible(), 'the day details open');
       await page.keyboard.press('Escape');
       assert.deepEqual(await smallWords(page, '.tl-days'), []);
+      // its notes are quiet 13 px notes, not headings
+      const tlNote = page.locator('.tl-chart-note').first();
+      assert.ok(await tlNote.count(), 'a bin note shows for Sve');
+      assert.deepEqual(await tlNote.evaluate(node => { const c = getComputedStyle(node), t = getComputedStyle(document.documentElement).getPropertyValue('--text-2').trim(); const probe = document.createElement('i'); probe.style.color = t; document.body.appendChild(probe); const want = getComputedStyle(probe).color; probe.remove(); return [c.fontSize, c.marginTop, c.color === want]; }), ['13px', '0px', true]);
 
       // ---- Ritam aktivnosti: a picture with the count over every week, in the activity detail ----
       await page.locator('.pg-focus .pg-ring-card').click();
