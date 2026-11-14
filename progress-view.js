@@ -2,10 +2,11 @@
    trusted *Html fragments below come from those existing escaped renderers. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var chart = typeof module === 'object' && module.exports ? require('./bar-chart.js') : root.BarChart;
+  var api = factory(chart);
   if (root) root.ProgressView = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
-})(typeof window !== 'undefined' ? window : null, function () {
+})(typeof window !== 'undefined' ? window : null, function (BarChart) {
   'use strict';
   var focusBeforeInfo = null;
   var activeTab = 'pregled';
@@ -159,18 +160,10 @@
     var missingDuration = weeks.reduce(function (sum, week) { return sum + (finite(week.missingDuration) && week.missingDuration > 0 ? week.missingDuration : 0); }, 0);
     var minuteSummary = missingDuration > 0 ? (total > 0 && missingDuration >= total ? '— min' : amount(minutes) + ' min poznato') +
       ' · ' + amount(missingDuration) + ' bez trajanja' : amount(minutes) + ' min zabilježeno';
-    var max = Math.max.apply(null, [1].concat(weeks.map(function (week) { return week.count; })));
-    var step = 292 / weeks.length;
-    var bars = weeks.map(function (week, index) {
-      var x = 20 + step * index + step / 2, height = week.count / max * 70;
-      return '<g><rect class="pg-activity-track" x="' + (x - 11) + '" y="24" width="22" height="70" rx="7"/>' +
-        (index === weeks.length - 1 ? '<rect class="pg-activity-selection" x="' + (x - 15) + '" y="20" width="30" height="79" rx="10"/>' : '') +
-        (height ? '<rect class="pg-activity-bar' + (index === weeks.length - 1 ? ' pg-activity-current' : '') + '" x="' + (x - 11) + '" y="' + (94 - height) + '" width="22" height="' + height + '" rx="7"/>' : '') +
-        '<text class="pg-activity-count" x="' + x + '" y="15" text-anchor="middle">' + esc(amount(week.count)) + '</text>' +
-        '<text class="pg-activity-date" x="' + x + '" y="112" text-anchor="middle">' + esc(weekDate(week.start)) + '</text></g>';
-    }).join('');
-    var activityGrid = '<path class="pg-activity-grid" d="M20 24H312M20 59H312M20 94H312"/>' +
-      '<text class="pg-activity-axis" x="9" y="27" text-anchor="middle">' + esc(amount(max)) + '</text><text class="pg-activity-axis" x="9" y="97" text-anchor="middle">0</text>';
+    // 1.26.0: the shared bar chart (a picture: the count stands over every week; the current week is ringed)
+    var chart = BarChart.render({ mode: 'static', cls: 'pg-activity-chart', fillCls: 'pg-activity-bar', height: 104, ints: true,
+      label: 'Broj spremljenih treninga po tjednima: ' + weeks.map(function (week) { return weekDate(week.start) + ' ' + week.count; }).join('; ') + '. Zadnji tjedan još traje. Iste vrijednosti su u tablici.',
+      bars: weeks.map(function (week, index) { return { v: week.count, mark: amount(week.count), date: weekDate(week.start), cur: index === weeks.length - 1 }; }) });
     function knownAu(week) {
       var hasKnown = finite(week.au) && week.au >= 0 && !(week.count > 0 && week.unrated >= week.count);
       var known = hasKnown ? amount(week.au) : '—';
@@ -186,8 +179,7 @@
       info('activity', 'Kako čitati aktivnost kroz tjedne') + '</div>' +
       '<div class="pg-activity-summary"><strong>' + esc(amount(total)) + '<span>spremljenih treninga</span></strong>' +
       '<span>' + esc(minuteSummary) + '</span></div>' +
-      '<svg class="pg-activity-chart" viewBox="0 0 320 119" role="img" aria-label="' +
-      esc('Broj spremljenih treninga po tjednima: ' + weeks.map(function (week) { return weekDate(week.start) + ' ' + week.count; }).join('; ') + '. Zadnji tjedan još traje. Iste vrijednosti su u tablici.') + '">' + activityGrid + bars + '</svg>' +
+      chart +
       '<p class="pg-activity-note"><span aria-hidden="true"></span>Ovaj tjedan je u tijeku</p>' +
       '<details class="pg-activity-table"><summary>Brojke po tjednima</summary><table><caption>Aktivnost iz spremljenih treninga. Napor je u jedinicama napora (j.n.).</caption>' +
       '<thead><tr><th scope="col">Tjedan od</th><th scope="col">Treninzi</th><th scope="col">Poznate min</th><th scope="col">Napor (<span aria-hidden="true">j.n.</span><span class="pg-sr">jedinice napora</span>)</th></tr></thead><tbody>' +

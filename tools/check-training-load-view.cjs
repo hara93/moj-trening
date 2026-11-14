@@ -72,18 +72,19 @@ test('1.24.0: the effort screen says "j.n.", explains it once beside the first n
     assert.doesNotMatch(html,/(?:aria-label|<title>)[^<]*\bAU\b/,'nor in a spoken one');
     assert.equal((html.match(/j\.n\. su jedinice napora: tvoja ocjena × minute\./g)||[]).length,2,'explained once on the page and once in its detail window, under the first number');
     assert.ok(html.indexOf('data-load-metric="current-au"')<html.indexOf('j.n. su jedinice napora'));
-    assert.match(html,/<text class="tl-axis" x="1" y="16">j\.n\.<\/text>/);
+    assert.match(html,/<div class="bc-grid" aria-hidden="true">(?:<span[^>]*><b>[^<]*<\/b><\/span>)+<i>j\.n\.<\/i><\/div>/,'1.26.0: the unit stands over the shared chart\'s axis, hidden from a screen reader');
     assert.match(html,/aria-label="[^"]*: 30 jedinica napora poznato[^"]*: 25 jedinica napora poznato/);
     assert.match(html,/Kratica j\.n\. znači jedinice napora\./);
     assert.match(html,/<th scope="col">Napor \(<span aria-hidden="true">j\.n\.<\/span><span class="tl-sr">jedinice napora<\/span>\)<\/th>/);
     // outside the charts too: every "j.n." in the markup is either hidden from a screen reader beside its spoken words, part of an explanation, or inside a named button or chart
     assert.match(html,/<p class="tl-unit-note">j\.n\. su jedinice napora: tvoja ocjena × minute\.<\/p>/,'the explanation is its own paragraph (13 px in training-load.css)');
     assert.match(html,/class="tl-effort-total" data-a="trainingLoadInfo" data-topic="effort" aria-haspopup="dialog" aria-label="Napor treninga · [^"]*jedinic[ae] napora · [^"]*\. Otvori objašnjenje"/);
-    const bare=html.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<button[^>]*aria-label[\s\S]*?<\/button>/g,'').replace(/<span aria-hidden="true">(?:[^<]|<\/?small>)*<\/span><span class="tl-sr">(?:[^<]*jedinic[ae] napora[^<]*|napor nije poznat)<\/span>/g,'')
+    const bare=html.replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/<div class="bc-grid" aria-hidden="true">[\s\S]*?<\/div>/g,'').replace(/<button[^>]*aria-label[\s\S]*?<\/button>/g,'').replace(/<span aria-hidden="true">(?:[^<]|<\/?small>)*<\/span><span class="tl-sr">(?:[^<]*jedinic[ae] napora[^<]*|napor nije poznat)<\/span>/g,'')
       .replace(/<[^>]*>/g,' ').replace(/Kratica j\.n\. znači jedinice napora|j\.n\. su jedinice napora|Jedinice napora \(j\.n\.\)/g,'');
     assert.deepEqual(bare.match(/.{0,30}j\.n\..{0,20}/g)||[],[],'no bare "j.n." is left for a screen reader');
   }
-  const words=n=>View.render({summary:Load.summary({log:[entry({secs:60,srpe:n})],now})}).match(/<title>[^<]*: ([^<]+)<\/title>/g).pop();
-  assert.match(words(1),/: 1 jedinica napora</);assert.match(words(3),/: 3 jedinice napora</);assert.match(words(5),/: 5 jedinica napora</);
-  assert.match(View.render({summary:Load.summary({log:[entry({secs:90,srpe:3})],now})}),/: 4,5 jedinice napora</);
+  // 1.26.0: the day's button says it (the chart's old <title> tooltips are gone with the shared bar chart)
+  const words=n=>View.render({summary:Load.summary({log:[entry({secs:60,srpe:n})],now})}).match(/data-load-day="[^"]*"[^>]*aria-label="[^"]*"/g).pop();
+  assert.match(words(1),/: 1 jedinica napora poznato\./);assert.match(words(3),/: 3 jedinice napora poznato\./);assert.match(words(5),/: 5 jedinica napora poznato\./);
+  assert.match(View.render({summary:Load.summary({log:[entry({secs:90,srpe:3})],now})}),/: 4,5 jedinice napora poznato\./);
 });

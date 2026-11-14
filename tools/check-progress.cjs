@@ -138,9 +138,11 @@ test('the eight-week chart and accessible table show actual counts, known minute
   assert.ok(html.indexOf('id="pg-activity"')<html.indexOf('id="pg-suggestions"'));
   assert.match(html, /class="pg-activity-summary"><strong>2<span>spremljenih treninga/);
   assert.match(html, /80,5 min zabilježeno/);
-  assert.match(html, /class="pg-activity-chart"[^>]*role="img"[^>]*aria-label="Broj spremljenih treninga po tjednima:/);
-  assert.equal((html.match(/class="pg-activity-bar/g)||[]).length,1);
-  assert.equal((html.match(/class="pg-activity-track"/g)||[]).length,8);
+  // 1.26.0: the shared bar chart, a picture with one name: 8 weeks, a bar only where a training was saved (no tracks)
+  assert.match(html, /class="bc pg-activity-chart[^"]*"[^>]*role="img"[^>]*aria-label="Broj spremljenih treninga po tjednima:/);
+  assert.equal((html.match(/class="bc-fill pg-activity-bar"/g)||[]).length,1);
+  assert.equal((html.match(/class="bc-bar(?: [^"]*)?"/g)||[]).length,8);
+  assert.match(html, /class="bc-bar bc-cur"><span class="bc-col"><span class="bc-mark">2<\/span>/);
   const table=html.slice(html.indexOf('<details class="pg-activity-table"'),html.indexOf('</table>',html.indexOf('<details class="pg-activity-table"')));
   assert.equal((table.match(/scope="row"/g)||[]).length,8);
   assert.match(table, /<td>2<\/td><td>80,5<\/td><td>280 poznato · 1 nepoznato<\/td>/);

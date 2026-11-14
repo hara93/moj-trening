@@ -2,9 +2,10 @@
    by the history transaction in the app. */
 (function(root,factory){
   'use strict';
-  var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
+  var chart=typeof module==='object'&&module.exports?require('./bar-chart.js'):root.BarChart;
+  var api=factory(chart);if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.TrainingLoadView=api;
-})(typeof window!=='undefined'?window:null,function(){
+})(typeof window!=='undefined'?window:null,function(BarChart){
   'use strict';
   var finite=function(n){return typeof n==='number'&&Number.isFinite(n);};
   var esc=function(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
@@ -43,21 +44,22 @@
   function info(topic,label){return '<button type="button" class="tl-info" data-a="trainingLoadInfo" data-topic="'+topic+'" aria-label="'+esc(label)+'" aria-haspopup="dialog"><span aria-hidden="true">i</span></button>';}
   function title(index,eyebrow,heading,tag){var topic=index==='01'?'effort':index==='02'?'muscles':'readiness';return '<div class="tl-card-head"><span class="tl-index" aria-hidden="true">'+index+'</span><div><p class="tl-eyebrow">'+eyebrow+'</p><h2>'+heading+'</h2></div><span class="tl-tag">'+tag+'</span>'+info(topic,'Kako čitati: '+heading)+'</div>';}
 
+  // 1.26.0: the shared bar chart's geometry, grid and axis. Every day or bin stays its own button (the day details); the marks
+  // over the bars keep their meaning: * = only part of the effort is known, ? = effort not known, · = nothing recorded.
   function chart(days,range){
     var binDays=range.binDays,year=crossesYear(range.from,range.to);
-    var max=Math.max.apply(null,[1].concat(days.map(function(day){return finite(day.knownAU)?day.knownAU:0;})));
-    var step=284/Math.max(1,days.length),x=function(i){return 26+step*(i+.5);},y=function(v){return 112-v/max*78;};
-    var line='',previousKnown=false;
-    days.forEach(function(day,i){var known=day.rated>0&&finite(day.knownAU);if(known)line+=(previousKnown?'L':'M')+x(i).toFixed(2)+' '+y(day.knownAU).toFixed(2)+' ';previousKnown=known;});
     var label=(binDays>1?'Poznati napor po skupinama do '+number(binDays,0)+' dana. ':'Poznati napor po danima. ')+days.map(function(day){return dateSpan(day.from,day.to,year)+': '+(day.sessions?day.rated?spoken(day.knownAU)+' poznato':'napor nije poznat':'nema zapisa')+(day.missingAU?', nepotpun zapis':'');}).join('. ');
-    return '<div class="tl-chart-wrap"><svg class="tl-days" viewBox="0 0 320 145" role="img" aria-label="'+esc(label)+'"><path class="tl-grid" d="M26 34H310M26 73H310M26 112H310"/><text class="tl-axis" x="1" y="16">j.n.</text><text class="tl-axis" x="18" y="37" text-anchor="end">'+number(max,0)+'</text><text class="tl-axis" x="18" y="115" text-anchor="end">0</text>'+days.map(function(day,i){
-      var known=day.rated>0&&finite(day.knownAU),height=known&&day.knownAU>0?day.knownAU/max*78:0,cx=x(i),top=y(day.knownAU||0);
+    var bars=days.map(function(day,i){
+      var known=day.rated>0&&finite(day.knownAU),span=dateSpan(day.from,day.to,year);
       var display=day.missingAU?(day.rated?number(day.knownAU,0)+'*':'?'):day.sessions?number(day.knownAU,0):'·';
       var tick=binDays>=28?new Date(day.from).toLocaleDateString('hr-HR',{month:'numeric',year:'2-digit'}):date(day.from);
-      return '<g class="tl-day" data-load-day="'+esc(day.date)+'" data-total-au="'+value(day.totalAU)+'" data-known-au="'+value(day.knownAU)+'" data-end-date="'+esc(day.endDate||day.date)+'"'+(i===days.length-1?' aria-current="'+(binDays>1?'true':'date')+'"':'')+'><title>'+esc(dateSpan(day.from,day.to,year)+': '+(known?spoken(day.knownAU)+(day.missingAU?' poznato, nepotpun zapis':''):day.sessions?'napor nije poznat':'nema zapisa'))+'</title>'+
-        (i===days.length-1?'<rect class="tl-day-selected" x="'+(cx-15)+'" y="26" width="30" height="94" rx="9"/>':'')+'<rect class="tl-day-track" x="'+(cx-9)+'" y="34" width="18" height="78" rx="5"/>'+
-        (height?'<rect class="tl-day-fill" x="'+(cx-9)+'" y="'+top+'" width="18" height="'+height+'" rx="4"/>':'')+'<text class="tl-day-value" x="'+cx+'" y="19" text-anchor="middle">'+display+'</text><text class="tl-day-date" x="'+cx+'" y="137" text-anchor="middle">'+esc(tick)+'</text></g>';
-    }).join('')+'<path class="tl-day-line" d="'+line+'"/>'+days.map(function(day,i){return day.rated>0&&finite(day.knownAU)?'<circle class="tl-day-dot'+(day.missingAU?' tl-day-partial':'')+'" cx="'+x(i)+'" cy="'+y(day.knownAU)+'" r="3.3"/>':'';}).join('')+'</svg><div class="tl-day-controls" style="--tl-chart-bins:'+days.length+'">'+days.map(function(day){var span=dateSpan(day.from,day.to,year);return '<button type="button" data-a="trainingLoadDetail" data-topic="day" data-date="'+esc(day.date)+'" data-end-date="'+esc(day.endDate||day.date)+'" aria-label="'+esc(span+': '+(day.sessions?day.rated?spoken(day.knownAU)+' poznato':'napor nije poznat':'nema zapisa')+'. Prikaži detalje')+'"><span>'+esc(span)+'</span></button>';}).join('')+'</div></div>'+
+      var attrs={'data-a':'trainingLoadDetail','data-topic':'day','data-date':day.date,'data-end-date':day.endDate||day.date,
+        'data-load-day':day.date,'data-total-au':value(day.totalAU),'data-known-au':value(day.knownAU),
+        'aria-label':span+': '+(day.sessions?day.rated?spoken(day.knownAU)+' poznato':'napor nije poznat':'nema zapisa')+'. Prikaži detalje'};
+      if(i===days.length-1)attrs['aria-current']=binDays>1?'true':'date';
+      return {v:known?day.knownAU:0,mark:display,date:tick,cls:'tl-day'+(day.missingAU?' tl-day-partial':''),attrs:attrs};
+    });
+    return BarChart.render({mode:'buttons',cls:'tl-days',barsCls:'tl-day-controls',label:label,unit:'j.n.',ints:true,height:118,bars:bars})+
       (binDays>1?'<p class="tl-chart-note">Do '+number(binDays,0)+' dana po stupcu · dodirni za detalje</p>':'')+
       (days.some(function(day){return day.missingAU;})?'<p class="tl-chart-note">* Poznati dio napora · ? nedostaju podaci</p>':'');
   }
