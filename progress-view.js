@@ -58,7 +58,7 @@
     exercises: {
       title: 'Trendovi glavnih vježbi',
       paragraphs: ['Ovdje su do četiri najčešće praćene glavne vježbe s najmanje dvije zabilježene izvedbe. Svaki graf ima i tablicu s istim vrijednostima.',
-        'Dodirni stupac ili točku za detalj. Otvori vježbu za njezinu punu povijest, druge raspone i upute.']
+        'Dodirni stupac za vrijednost i datum. Otvori vježbu za njezinu punu povijest, druge raspone i upute.']
     },
     records: {
       title: 'Kako nastaje rekord',

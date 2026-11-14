@@ -37,7 +37,7 @@
   var focusBeforeInfo=null;
   var dayRating=null;
   var topics={
-    effort:{title:'Napor treninga',paragraphs:['Jedinice napora (j.n.) su tvoja ocjena cijelog treninga (sRPE, 0–10) × stvarne minute. To je zabilježeni osjećaj napora, a ne izmjeren umor ili postotak oporavka.','Nula je unesena ocjena. Prazna ocjena ili nepoznato trajanje ostaju nepoznati; poznati dio zbroja prikazuje se odvojeno. Linija povezuje samo susjedne točke s poznatim naporom.','U prikazu 7 dana usporedba je prosjek zabilježenog napora prethodnih 28 dana podijeljen s četiri.']},
+    effort:{title:'Napor treninga',paragraphs:['Jedinice napora (j.n.) su tvoja ocjena cijelog treninga (sRPE, 0–10) × stvarne minute. To je zabilježeni osjećaj napora, a ne izmjeren umor ili postotak oporavka.','Nula je unesena ocjena. Prazna ocjena ili nepoznato trajanje ostaju nepoznati; poznati dio zbroja prikazuje se odvojeno. Stupac pokazuje poznati napor; * znači da dio nije poznat, a ? da napor nije poznat.','U prikazu 7 dana usporedba je prosjek zabilježenog napora prethodnih 28 dana podijeljen s četiri.']},
     muscles:{title:'Mišićne serije',paragraphs:['Glavni mišić dobiva 1, a pomoćni 0,5 po stvarno odrađenoj radnoj seriji. Kilogrami i RIR ne ponderiraju te vrijednosti.','Jedna serija može pripasti više mišićnih skupina. Brojevi po mišićima zato nisu ukupan broj serija treninga i ne mjere rast mišića ili oporavak.']},
     readiness:{title:'Tvoji jutarnji odgovori',paragraphs:['Energija i osjećaj u nogama zabilježeni su na skali 1–5, a bol na skali 0–10. Prikazuje se samo današnji unos.','To su tri odvojena odgovora. Ne pretvaraju se u zajednički postotak spremnosti; nedostajući odgovor nije nula.']}
   };
