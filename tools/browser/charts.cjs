@@ -269,6 +269,31 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       checks[tag] = { trendovi: ['deadlift', 'farmers-walk', 'db-row', 'push-up', 'plank', 'bench-press', 'hip-thrust', 'back-squat', 'bugarski'], napredakBars: 8, loadBins: n };
       await context.close();
     }
+    // ---- January: last year's trainings keep short bar labels that never touch (the caption has the year) ----
+    {
+      const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: false, hasTouch: true, locale: 'hr-HR', timezoneId: 'Europe/Zagreb', serviceWorkers: 'block' });
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.clock.setFixedTime(new Date('2027-01-05T10:00:00+01:00'));
+      await page.goto(host.url);
+      await A(page, 'dataSheet').click();
+      await page.locator('#importFile').setInputFiles({ name: 'charts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data())) });
+      await A(page, 'restoreApply').click();
+      await A(page, 'restoreApply').waitFor({ state: 'hidden' });
+      await page.locator('.toast').waitFor({ state: 'hidden' });
+      const panel = await trends(page, 'deadlift');
+      await panel.locator('.xt-range [data-v="3m"]').click();
+      const fig = page.locator('.workout-trends-body .bc'), n = await fig.locator('.bc-bar').count();
+      assert.ok(n >= 5 && n <= 6, 'every label shows (' + n + ' bars)');
+      const boxes = await fig.locator('.bc-dates span').evaluateAll(spans => spans.filter(s => getComputedStyle(s).visibility === 'visible').map(s => {
+        const r = document.createRange(); r.selectNodeContents(s); const b = r.getBoundingClientRect(); return { t: s.textContent, l: b.left, r: b.right }; }));
+      assert.ok(boxes.every(b => !/2026/.test(b.t)), 'bar labels have no year: ' + boxes.map(b => b.t).join(' | '));
+      for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i].l >= boxes[i - 1].r, 'labels do not touch: ' + boxes[i - 1].t + ' / ' + boxes[i].t);
+      assert.match(await fig.locator('.bc-cap p').innerText(), /^9\. 11\. 2026\. · /, 'the caption keeps the year');
+      assert.deepEqual(errors, []);
+      checks.january = boxes.length;
+      await context.close();
+    }
     console.log('Passed one chart style (' + engine + '): Trendovi per type, bar choice by tap/‹ ›/keys, Napredak Izvedba with rising kg, load charts with their buttons, 375/393 without overflow, words ≥ 13 px. ' + JSON.stringify(checks));
   } finally {
     await browser.close();

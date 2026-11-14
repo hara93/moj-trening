@@ -30,6 +30,8 @@
   function tonnes(v) { return v >= 1000 ? dec1(v / 1000) + ' t' : thou(v) + ' kg'; }
   // "9. 11." (with the year when it is not the year of `now`); spoken always with the year
   function date(t, now) { var d = new Date(t), y = new Date(now == null ? Date.now() : now).getFullYear(); return d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (d.getFullYear() !== y ? ' ' + d.getFullYear() + '.' : ''); }
+  // the bar label under the chart: day and month only, so labels never run into each other (the caption has the year)
+  function dm(t) { var d = new Date(t); return d.getDate() + '. ' + (d.getMonth() + 1) + '.'; }
   function spokenDate(t) { var d = new Date(t); return d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + '.'; }
 
   // one entry per training, oldest first: the rows done on all sides, the rows done on one side only (shown in the table,
@@ -196,7 +198,7 @@
       var shown = BarChart.recent(pts).shown, sameKg = t === 'weight' && shown.every(function (p) { return p.b.kg === shown[0].b.kg; });
       vm.bars = pts.map(function (p, i) {
         var prev = pts[i - 1], gap = prev && p.t - prev.t > 14 * DAY ? ' · nakon ' + Math.round((p.t - prev.t) / WEEK) + ' tj. pauze' : '', val = valueOf(p) + gap;
-        return { v: sameKg ? p.b.reps : p.b.v, date: d(p.t), cap: d(p.t) + ' · ' + val, spoken: spokenDate(p.t) + ' · ' + val, cells: [d(p.t), val], gap: !!gap };
+        return { v: sameKg ? p.b.reps : p.b.v, date: dm(p.t), cap: d(p.t) + ' · ' + val, spoken: spokenDate(p.t) + ' · ' + val, cells: [d(p.t), val], gap: !!gap };
       });
       vm.chartTitle = { weight: sameKg ? 'Ponavljanja na ' + num(shown[0].b.kg) + ' ' + kgU + ', najbolja serija' : 'Najteža serija po treningu, ' + kgU, reps: 'Najviše ponavljanja u seriji', hold: 'Najdulji izdržaj po treningu, s', carry: 'Najdulja serija po treningu, s', timed: 'Ukupno vrijeme po treningu, s', run: 'Metri po treningu', sprints: 'Najviše sprinteva u jednoj rundi', count: 'Ponavljanja po treningu' }[t];
       vm.chartLabel = vm.chartTitle + ', ' + count(shown.length, 'trening', 'treninga', 'treninga') + '. Odaberi stupac dodirom ili strelicama' + (compact ? '.' : '; svi su treninzi i u tablici ispod.');

@@ -141,6 +141,14 @@ test('a break of more than two weeks is said in the bar caption; captions and th
   assert.match(vm.bars[0].cap,/^7\. 9\. · 80 kg × 5$/);assert.match(vm.bars[0].spoken,/^7\. 9\. 2026\. · 80 kg × 5$/);
 });
 
+test('bar labels are day and month only; the caption, the spoken label and the table keep the year of an earlier year',()=>{
+  const items=[lift(6,100,5),lift(7,105,5),lift(8,110,5)],list=sessions(items),c=Trend.counts(items);
+  const vm=Trend.model(BAR,{sessions:list,total:c.total,inPeriod:c.inPeriod,now:new Date('2027-01-12T10:00:00+01:00').getTime()});
+  assert.deepEqual(vm.bars.map(b=>b.date),['19. 10.','26. 10.','2. 11.']);
+  assert.match(vm.bars[0].cap,/^19\. 10\. 2026\. · /);assert.match(vm.bars[0].spoken,/^19\. 10\. 2026\. · /);assert.equal(vm.bars[0].cells[0],'19. 10. 2026.');
+  assert.equal(vm.history.rows[0].date,'2. 11. 2026.');
+});
+
 test('the card: period, hero, at most 8 bars with the rest in the table, tiles; compact has two tiles and no table; text is escaped',()=>{
   const items=Array.from({length:10},(_,i)=>lift(i,60+5*i,5));
   const vm=model(BAR,items);vm.chips=[{v:'1m',label:'1 mj.',count:4,spoken:'Zadnjih 30 dana, 4 treninga'},{v:'all',label:'Sve',count:10,pressed:true,spoken:'Sve vrijeme, 10 treninga'}];
