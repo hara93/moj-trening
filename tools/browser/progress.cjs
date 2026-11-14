@@ -84,7 +84,7 @@ async function checkExercisePeriods(page) {
   const select=key=>page.locator('[data-a="progressRange"][data-v="'+key+'"]');
   const load=page.locator('#analysis-load');
   const metric=key=>main.locator('[data-a="progressMetric"][data-v="'+key+'"]');
-  const trend=main.locator('svg.pg-main-line');
+  const trend=main.locator('.xt .bc');   // 1.26.0: Izvedba is the trend card's bar chart
   const detail=page.locator('#progress-info');
   const choose=async id=>{
     await main.locator('[data-topic="choose"]').click();
@@ -104,30 +104,26 @@ async function checkExercisePeriods(page) {
     assert.equal(await load.getAttribute('data-analysis-period'),key,'effort uses the same period as the exercise chart');
     assert.equal(await main.locator('h2').innerText(),title);
     await metric('performance').click();
-    assert.equal(await trend.locator('.pg-main-dot').count(),count,key+' performance points');
-    const firstPoint=main.locator((key==='7d'?'.pg-point-hit':'#pg-performance > .pg-point-buttons button')+'[data-point-index="0"]');
-    assert.match(await firstPoint.getAttribute('aria-label'),datePattern(first));
-    if(key==='7d')await firstPoint.click();else await firstPoint.press('Enter');
-    assert.match(await detail.locator('h2').innerText(),datePattern(first),key+' detail matches the visible point');
-    assert.match(await detail.locator('.pg-point-detail strong').innerText(),new RegExp('^'+reps+'\\s+pon\\.'));
-    await page.keyboard.press('Escape');
-    assert.equal(await firstPoint.evaluate(node=>document.activeElement===node),true);
+    assert.equal(await trend.locator('.bc-bar').count(),count,key+' performance bars (one per training)');
+    // the first bar in the period: a tap shows its date and the best set in the caption; Home/End from the keyboard
+    const firstBar=trend.locator('.bc-bar[data-i="0"]'),caption=trend.locator('.bc-cap p');
+    assert.match(await firstBar.getAttribute('aria-label'),datePattern(first));
+    if(key==='7d')await firstBar.click();else{await trend.locator('.bc-bar[tabindex="0"]').focus();await page.keyboard.press('Home');}
+    assert.match(await caption.innerText(),datePattern(first),key+' caption matches the chosen bar');
+    assert.match(await caption.innerText(),new RegExp('20 kg × '+reps+'\\b'));
+    assert.equal(await firstBar.getAttribute('aria-current'),'true');
+    if(key!=='7d')assert.equal(await firstBar.evaluate(node=>document.activeElement===node),true,'the keys move the focus with the choice');
     if(key==='all') {
-      const more=main.locator('.pg-trend-records');
-      await more.locator('summary').click();
-      const middle=more.locator('button[data-point-index="4"]');
-      await middle.click();
-      assert.match(await detail.locator('h2').innerText(),datePattern('2026-10-06'));
-      assert.match(await detail.locator('.pg-point-detail strong').innerText(),/^5\s+pon\./);
-      await page.keyboard.press('Escape');
-      await more.locator('summary').click();
+      await trend.locator('.bc-bar[data-i="4"]').click();
+      assert.match(await caption.innerText(),datePattern('2026-10-06'));
+      assert.match(await caption.innerText(),/20 kg × 5\b/);
       await main.locator('.pg-main-title').scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(artifacts,prefix+'-all-range-320.png')});
     }
 
     await metric('volume').click();
     const volume=main.locator('.pg-main-volume');
-    assert.equal(await volume.locator('svg .hit').count(),count,key+' volume points');
+    assert.equal(await volume.locator('.bc-bar').count(),count,key+' volume bars');
     await volume.locator('.ltab summary').click();
     const rows=volume.locator('tbody tr');
     assert.equal(await rows.count(),count);
@@ -143,13 +139,13 @@ async function checkExercisePeriods(page) {
   for(const key of ['performance','volume']) {
     await metric(key).click();
     assert.equal(await main.locator('h2').innerText(),olderTitle,'empty range retains the chosen exercise');
-    assert.equal(await main.locator('svg[role="img"]').count(),0,'no out-of-range points on '+key);
-    const empty=main.locator(key==='performance'?'.pg-main-empty':'.pg-main-volume .none');
+    assert.equal(await main.locator('.bc').count(),0,'no out-of-range bars on '+key);
+    const empty=main.locator(key==='performance'?'.xt-calm':'.pg-main-volume .none');
     assert.match(await empty.innerText(),/razdoblj/);
   }
   await select('3m').click();
   await metric('performance').click();
-  assert.equal(await trend.locator('.pg-main-dot').count(),2,'a wider range restores the selected exercise trend');
+  assert.equal(await trend.locator('.bc-bar').count(),2,'a wider range restores the selected exercise trend');
   await page.screenshot({path:path.join(artifacts,prefix+'-range-320.png')});
 
   assert.equal(await main.locator('h2').innerText(),olderTitle);
@@ -170,7 +166,7 @@ async function checkExercisePeriods(page) {
     await page.clock.setFixedTime(fixed);
     await page.goto(host.url,{waitUntil:'domcontentloaded'});
     await importData(page,fixture(false)); await progress(page);
-    assert.equal(await page.locator('.pg-main-card svg[role="img"]').count(),1,'one actual graph on the overview');
+    assert.equal(await page.locator('.pg-main-card .bc').count(),1,'one actual graph on the overview');
     assert.equal(await page.locator('details.pg-section').count(),0,'advanced data is not mounted until opened');
     await noOverflow(page,'overview375');
     await page.screenshot({path:path.join(artifacts,prefix+'-overview375.png')});
@@ -191,10 +187,14 @@ async function checkExercisePeriods(page) {
     await plans().click();
     assert.equal(await A(page,'sugUp').count(),1);assert.equal(await A(page,'sugRevert').count(),1);assert.ok(await A(page,'editPr').count());
     await expand(page,'load');
-    assert.match(await page.locator('#wk-vl').getAttribute('aria-label'),/190 kg/);
-    assert.match(await page.locator('#wk-m').getAttribute('aria-label'),/1 km/);
-    await page.locator('#wk-vl [data-a="ltip"][data-i="7"]').click();
-    assert.equal(await page.locator('#wk-vl .tipg.on').count(),1);
+    assert.match(await page.locator('#wk-vl [role="group"]').getAttribute('aria-label'),/190 kg/);
+    assert.match(await page.locator('#wk-m [role="group"]').getAttribute('aria-label'),/1 km/);
+    // 1.26.0: the shared bar chart: this week is chosen first; a tap on another week shows it in the caption
+    assert.match(await page.locator('#wk-vl .bc-cap p').innerText(),/190 kg/);
+    await page.locator('#wk-vl .bc-bar[data-i="6"]').click();
+    assert.equal(await page.locator('#wk-vl .bc-bar[aria-current="true"]').getAttribute('data-i'),'6');
+    assert.match(await page.locator('#wk-vl .bc-cap p').innerText(),/^26\. 10\. – 1\. 11\. · 150 kg$/);
+    assert.equal(await page.locator('#wk-m .bc-seg.bt2').count(),1,'fast running keeps its own colour');
     const card=page.locator('.lc').filter({has:page.locator('#wk-vl')});
     await card.locator('summary').click();assert.match(await card.locator('table').innerText(),/190 kg/);
     await page.locator('[data-a="progressInfo"][data-topic="load"]').click();
@@ -210,7 +210,7 @@ async function checkExercisePeriods(page) {
     await plans().click();await A(page,'sugUp').click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('mt.data.v1')).protocols['progress-up'].items[0].reps===6);
     await plans().click();await expand(page,'exercises');await expand(page,'rules');
-    assert.ok(await page.locator('#pg-exercises .lc svg').count());
+    assert.ok(await page.locator('#pg-exercises .lc .bc').count());
     await page.locator('[data-a="setProgN"][data-v="3"]').click();
     await plans().click();await expand(page,'rules');
     assert.equal(await page.locator('[data-a="setProgN"][data-v="3"]').getAttribute('aria-pressed'),'true');
@@ -221,10 +221,12 @@ async function checkExercisePeriods(page) {
     await page.locator('[data-a="progressDetail"][data-topic="records"]').click();
     assert.ok(await page.locator('#pg-records .pr').count());await page.keyboard.press('Escape');
     await page.locator('[data-a="progressMetric"][data-v="performance"]').click();
-    assert.equal(await page.locator('.pg-main-card svg[role="img"]').count(),0,'incomparable loads do not create a performance trend');
-    assert.ok(await page.locator('.pg-main-empty').isVisible());
+    // 1.26.0: Izvedba shows the best set of every training even when the kg changes, but invents no change between them
+    assert.equal(await page.locator('.pg-main-card .xt .bc-bar').count(),3);
+    assert.match(await page.locator('.pg-main-card .xt-hero-main').innerText(),/30\s*kg × 3/);
+    assert.equal(await page.locator('.pg-main-card .xt-hero-change').count(),0,'incomparable loads do not create a change');
     await page.locator('[data-a="progressMetric"][data-v="volume"]').click();
-    assert.equal(await page.locator('.pg-main-card svg[role="img"]').count(),1);
+    assert.equal(await page.locator('.pg-main-card .bc').count(),1);
     await page.locator('[data-a="progressDetail"][data-topic="choose"]').click();
     await page.locator('[data-a="progressExercise"]').first().click();
     assert.equal(await page.locator('#progress-info').evaluate(node=>node.open),false);
@@ -252,14 +254,15 @@ async function checkExercisePeriods(page) {
     }
     await importData(page,comparable);await progress(page);
     await page.locator('[data-a="progressMetric"][data-v="performance"]').click();
-    assert.equal(await page.locator('.pg-main-card svg[role="img"]').count(),1);
-    assert.match(await page.locator('.pg-main-context').innerText(),/20 kg.*RIR.*2/);
-    const point=page.locator('.pg-point-hit[data-point="current"]');
-    await point.click();
-    assert.match(await page.locator('#progress-info-body').innerText(),/5 pon\./);
-    assert.match(await page.locator('#progress-info-body').innerText(),/RIR.*2/);
-    await page.keyboard.press('Escape');
-    assert.equal(await point.evaluate(node=>node===document.activeElement),true);
+    assert.equal(await page.locator('.pg-main-card .bc').count(),1);
+    assert.match(await page.locator('.pg-main-card .xt-hero-change').innerText(),/2\s*pon\./);
+    assert.match(await page.locator('.pg-main-card .xt-hero-change').innerText(),/na 20 kg/);
+    const caption=page.locator('.pg-main-card .bc-cap p');
+    assert.match(await caption.innerText(),/20 kg × 5 · RIR 2/);
+    await page.locator('.pg-main-card .bc-bar[aria-current="true"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.match(await caption.innerText(),/20 kg × 3 · RIR 2/);
+    assert.equal(await page.locator('.pg-main-card .bc-bar[data-i="0"]').evaluate(node=>node===document.activeElement),true);
     await page.setViewportSize({width:375,height:850});
     await page.screenshot({path:path.join(artifacts,prefix+'-comparable375.png')});
     await importData(page,fixture(true)); await progress(page);

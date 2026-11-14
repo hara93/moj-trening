@@ -248,8 +248,9 @@ async function runScenarios(page) {
   await grip.press('Enter');
   assert.equal(await dialog.evaluate(node => node.open), false, 'the focused grip dismisses the sheet by keyboard');
   assert.equal(await effortSummary.evaluate(node => document.activeElement === node), true);
-  assert.equal(await page.locator('svg.tl-days').getAttribute('role'),'img');
-  assert.match(await page.locator('svg.tl-days').getAttribute('aria-label'),/jedinic[ae] napora poznato/);   // 1.24.0: the unit is "j.n." on screen and spoken in words
+  // 1.26.0: the shared bar chart; the days are one group of buttons, each named with its known effort in words
+  assert.equal(await page.locator('.tl-days .tl-day-controls').getAttribute('role'),'group');
+  assert.match(await page.locator('.tl-days .tl-day-controls').getAttribute('aria-label'),/jedinic[ae] napora poznato/);   // 1.24.0: the unit is "j.n." on screen and spoken in words
   const boundary = page.locator('[data-load-day="2026-10-30"]');
   closeNumber(await boundary.getAttribute('data-total-au'), 10.266667, '88 seconds × 7 / 60');
   const arcs = page.locator('.tl-dial-segment');
@@ -349,7 +350,7 @@ async function runPeriodScenario(page) {
   await loadView(page);
   const buttons = action(page, 'progressRange');
   const option = key => page.locator('[data-a="progressRange"][data-v="' + key + '"]');
-  const chart = page.locator('svg.tl-days');
+  const chart = page.locator('.tl-days');
   const bins = chart.locator('[data-load-day]');
   const muscleLink = page.locator('[data-a="trainingLoadDetail"][data-topic="muscles"]');
   await openLoadDetails(page);

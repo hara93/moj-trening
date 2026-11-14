@@ -436,7 +436,8 @@ async function infoAndHistory(page) {
   await panelBack(page);
   await detailAction(page, 'workoutTrends').click();
   await page.locator('.workout-trends-body').waitFor();
-  assert.ok(await page.locator('.workout-chart').count());
+  assert.equal(await page.locator('.workout-panel-bar strong').innerText(), 'Trendovi');
+  assert.equal(await page.locator('.workout-trends-body .xt').count(), 1);
   await panelBack(page);
 }
 
