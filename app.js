@@ -5893,62 +5893,15 @@ function weekLoads(n){
   return out;
 }
 
-/* ---------- load charts: one line over time, weekly columns (marks per the approved design) ---------- */
-// A tap on a column shows that point (crosshair, ringed dot, value first); it never gates: the summary (aria-label) and the
-// "Tablica" view under every chart hold the same values. Colours live in style.css (.lch …), text uses the text tokens.
-function niceStep(r){ const p = Math.pow(10, Math.floor(Math.log10(r || 1))), f = (r || 1) / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+/* ---------- load charts: the one bar chart of the app (1.26.0, bar-chart.js) ---------- */
+// A tap or ‹ › chooses a column and the caption under it says its value and date; it never gates: the summary (the bars'
+// accessible name) and the "Tablica" under every chart hold every value. The chart draws the last 8.
 const dm = t => { const d = new Date(t); return d.getDate() + '. ' + (d.getMonth() + 1) + '.'; };
-const tipW = (a, b) => Math.max(a.length * 7.6, b.length * 5.9) + 20;
-function tipBox(x, y0, val, sub, maxX){
-  const w = tipW(val, sub), bx = Math.max(0, Math.min(maxX - w, x - w / 2));
-  return '<rect class="tb" x="'+bx.toFixed(1)+'" y="'+y0+'" width="'+w.toFixed(1)+'" height="38" rx="9"/><text class="tv" x="'+(bx + 10).toFixed(1)+'" y="'+(y0 + 17)+'">'+esc(val)+'</text><text class="ts" x="'+(bx + 10).toFixed(1)+'" y="'+(y0 + 31)+'">'+esc(sub)+'</text>';
-}
 function chartTable(head, rows){
   return '<details class="ltab"><summary>Tablica</summary><table><thead><tr>' + head.map(label=>'<th scope="col">'+esc(label)+'</th>').join('') + '</tr></thead><tbody>' + rows.map(row=>'<tr>'+head.map((_,i)=>'<td>'+esc(row[i] == null ? '' : row[i])+'</td>').join('')+'</tr>').join('') + '</tbody></table></details>';
 }
-// pts: [{ t, v, sub }] oldest first; fmtV formats a value
-// low: the lower chart of the exercise page's Opterećenje card (1.8.1)
-function lineChart(id, pts, fmtV, label, low){
-  const W = 326, R = 288, T = low ? 12 : 26, B = low ? 32 : 110, n = pts.length;   // 1.8.2: the exercise page's (low) chart 18 px lower (≥ 50 px tall on an SE)
-  const vs = pts.map(p => p.v), mx = Math.max.apply(null, vs), mn = Math.min.apply(null, vs);
-  let st = niceStep((mx - mn) / (low ? 2 : 3) || mx / 2 || 1);
-  let lo = Math.floor(mn / st) * st, hi = Math.ceil(mx / st) * st;
-  if (hi === lo) { lo = Math.max(0, lo - st); hi += st; }
-  const t0 = pts[0].t, t1 = pts[n - 1].t, X = t => t1 > t0 ? 6 + (t - t0) / (t1 - t0) * (R - 12) : R / 2, Y = v => B - (v - lo) / (hi - lo) * (B - T);
-  const xy = pts.map(p => [X(p.t), Y(p.v)]), line = xy.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-  let g = '';
-  for (let v = lo, k = 0; v <= hi + st / 1e6 && k < 8; v += st, k++) { const y = Y(v).toFixed(1); g += '<line class="gr" x1="0" y1="'+y+'" x2="'+R+'" y2="'+y+'"/>' + (low && k && v + st <= hi + st / 1e6 ? '' : '<text class="tk" x="'+W+'" y="'+(+y + 4)+'" text-anchor="end">'+esc(thou(v))+'</text>'); }   // the low chart labels only its lowest and highest line
-  const dates = '<text class="tk" x="0" y="'+(B + 18)+'">'+dm(t0)+'</text>' + (n > 1 ? '<text class="tk" x="'+R+'" y="'+(B + 18)+'" text-anchor="end">'+dm(t1)+'</text>' : '') +
-    (n > 2 && X(pts[n >> 1].t) > 70 && X(pts[n >> 1].t) < R - 70 ? '<text class="tk" x="'+X(pts[n >> 1].t).toFixed(1)+'" y="'+(B + 18)+'" text-anchor="middle">'+dm(pts[n >> 1].t)+'</text>' : '');
-  const last = xy[n - 1], dot = (q, c) => '<circle class="'+c+'" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="5"/>';
-  const hits = xy.map((q, i) => { const a = i ? (xy[i - 1][0] + q[0]) / 2 : 0, b = i < n - 1 ? (q[0] + xy[i + 1][0]) / 2 : W;
-    return '<rect class="hit" data-a="ltip" data-i="'+i+'" x="'+a.toFixed(1)+'" y="0" width="'+Math.max(1, b - a).toFixed(1)+'" height="'+(B + 22)+'"/>'; }).join('');
-  const tips = xy.map((q, i) => '<g class="tipg" data-i="'+i+'"><line class="xh" x1="'+q[0].toFixed(1)+'" y1="'+(T - 6)+'" x2="'+q[0].toFixed(1)+'" y2="'+B+'"/>' + dot(q, 'dot') + tipBox(q[0], 0, fmtV(pts[i].v), dm(pts[i].t) + (pts[i].sub ? ' · ' + pts[i].sub : ''), R) + '</g>').join('');
-  return '<svg class="lch" id="'+esc(id)+'" viewBox="0 0 '+W+' '+(B + 24)+'" role="img" aria-label="'+esc(label)+'">' + g + dates +
-    (n > 1 ? '<path class="ar" d="'+line+' L'+last[0].toFixed(1)+','+B+' L'+xy[0][0].toFixed(1)+','+B+' Z"/><path class="ln" d="'+line+'"/>' : '') + dot(last, 'dot') + tips + hits + '</svg>';
-}
-// weeks: oldest first; segs: [{ k, cls }] bottom first; avg: the line (0 = none)
-function weekBars(id, weeks, segs, fmtV, avg, label, tipSub){
-  const W = 300, B = 124, T = 42, n = weeks.length, slot = W / n, bw = 20;
-  const tot = w => segs.reduce((a, s) => a + (w[s.k] || 0), 0), mx = Math.max.apply(null, [avg || 0].concat(weeks.map(tot))) || 1, H = v => v / mx * (B - T);
-  let body = '<line class="gr" x1="0" y1="'+B+'" x2="'+W+'" y2="'+B+'"/>', tips = '', hits = '';
-  weeks.forEach((w, i) => {
-    const x = i * slot + (slot - bw) / 2, cur = i === n - 1; let y0 = B, top = B;
-    const live = segs.filter(s => H(w[s.k] || 0) >= .5);
-    live.forEach((s, j) => {
-      let h = H(w[s.k]); if (j) { y0 -= 2; h = Math.max(.5, h - 2); }
-      const y = y0 - h, r = j === live.length - 1 ? Math.min(4, h) : 0;
-      body += '<path class="'+s.cls+(cur ? ' cur' : '')+'" d="M'+x.toFixed(1)+','+y0.toFixed(1)+' L'+x.toFixed(1)+','+(y + r).toFixed(1)+(r ? ' Q'+x.toFixed(1)+','+y.toFixed(1)+' '+(x + r).toFixed(1)+','+y.toFixed(1)+' L'+(x + bw - r).toFixed(1)+','+y.toFixed(1)+' Q'+(x + bw).toFixed(1)+','+y.toFixed(1)+' '+(x + bw).toFixed(1)+','+(y + r).toFixed(1) : ' L'+(x + bw).toFixed(1)+','+y.toFixed(1))+' L'+(x + bw).toFixed(1)+','+y0.toFixed(1)+' Z"/>';
-      y0 = y; top = y;
-    });
-    if (cur) body += '<text class="tv" x="'+(x + bw / 2).toFixed(1)+'" y="'+(top - 7).toFixed(1)+'" text-anchor="middle">'+esc(fmtV(tot(w)))+'</text>';
-    body += '<text class="tk" x="'+(x + bw / 2).toFixed(1)+'" y="'+(B + 16)+'" text-anchor="middle">'+(cur ? 'ovaj' : 'T-' + (n - 1 - i))+'</text>';
-    tips += '<g class="tipg" data-i="'+i+'"><rect class="hl" x="'+(x - 3).toFixed(1)+'" y="'+(T - 4)+'" width="'+(bw + 6)+'" height="'+(B - T + 4)+'" rx="5"/>' + tipBox(x + bw / 2, 0, fmtV(tot(w)), tipSub(w), W) + '</g>';
-    hits += '<rect class="hit" data-a="ltip" data-i="'+i+'" x="'+(i * slot).toFixed(1)+'" y="0" width="'+slot.toFixed(1)+'" height="'+(B + 20)+'"/>';
-  });
-  if (avg > 0) { const y = B - H(avg); body += '<line class="avg" x1="0" y1="'+y.toFixed(1)+'" x2="'+W+'" y2="'+y.toFixed(1)+'"/><text class="tk al" x="2" y="'+(y < T + 6 ? y + 13 : y - 5).toFixed(1)+'">prosjek '+esc(fmtV(avg))+'</text>'; }
-  return '<svg class="lch bars" id="'+esc(id)+'" viewBox="0 0 '+W+' '+(B + 22)+'" role="img" aria-label="'+esc(label)+'">' + body + tips + hits + '</svg>';
-}
+// a break of more than 2 weeks before a training is said in its caption (and cuts the baseline)
+const breakText = (p, prev) => prev && p.t - prev.t > 14 * DAY_MS ? ' · nakon ' + Math.round((p.t - prev.t) / WEEK_MS) + ' tj. pauze' : '';
 // the headline of a load card: value, a pill with the change, what it is compared with
 function loadHead(txt, v, prev, vs, none){
   const p = prev > 0 && v > 0 ? Math.round((v - prev) / prev * 100) : null;
@@ -5956,10 +5909,10 @@ function loadHead(txt, v, prev, vs, none){
 }
 const LOAD_LABEL = { kg: 'Volumen tereta', reps: 'Ukupno ponavljanja', secs: 'Ukupno vrijeme', m: 'Metri' };
 const LOAD_RANGES = [['3', '3 mj', 91], ['6', '6 mj', 183], ['sve', 'Sve', 0]];
-// the "Opterećenje" card of one exercise (the exercise page and Glavne vježbe); range: '3' | '6' | 'sve'
+// the "Opterećenje" card of one exercise (the exercise page, Napredak → Količina rada and Glavne vježbe); range: '3' | '6' | 'sve'
 function exLoadCard(e, range, compact, bare, bounds){
   const rg = LOAD_RANGES.find(r => r[0] === range) || LOAD_RANGES[0], sr = exLoadSeries(e.id, rg[2], bounds);
-  const all = !bounds && rg[2] ? exLoadSeries(e.id, 0) : sr, limited = bounds?.from != null;
+  const all = !bounds && rg[2] ? exLoadSeries(e.id, 0) : sr, limited = bounds?.from != null || (!bounds && !!rg[2]);
   const per = bare ? '' : compact ? '<button class="txtbtn lnk" data-a="loadInfo">Kako se računa?</button>' : '<div class="per" role="group" aria-label="Razdoblje">' + LOAD_RANGES.map(r => '<button data-a="loadRange" data-v="'+r[0]+'" aria-pressed="'+(r[0] === rg[0])+'">'+r[1]+'</button>').join('') + '</div>';
   const title = compact ? '<b class="t2">'+esc(e.name)+'</b>' : '<span class="t">'+(sr ? LOAD_LABEL[sr.kind] : LOAD_LABEL[all && all.kind] || 'Volumen')+'</span>';
   if (!sr || !sr.pts.length) {
@@ -5968,12 +5921,18 @@ function exLoadCard(e, range, compact, bare, bounds){
   }
   const P2 = sr.pts, k = sr.kind, f = v => loadFmt(k, v), n = P2.length, last = P2[n - 1], tr = loadTrend(P2);
   const sub = p => p.xs.length === 1 ? recordedDoseLabel(p.xs[0]) : p.xs.length + ' × u treningu';
-  const pts = P2.map(p => ({ t: p.t, v: p.v, sub: sub(p) }));
   const sum = (compact ? e.name + ': ' : '') + LOAD_LABEL[k] + ', ' + n + ' ' + plural(n, 'trening', 'treninga', 'treninga') + ' od ' + shortDate(P2[0].t) + ' do ' + shortDate(last.t) + ': od ' + f(P2[0].v) + ' do ' + f(last.v) + (tr ? '. ' + tr.text : '') + '.';
-  const single = limited ? '1 trening u razdoblju' : 'prvi trening';
+  // "prvi trening" only for the exercise's first training ever (1.26.0); one training in a period is said as one
+  const ever = new Set(historyOf(e.id, bounds?.now ?? Date.now()).map(x => x.at)).size, first = ever === 1;
+  const single = first ? 'prvi trening' : limited ? '1 trening u razdoblju' : '1 trening s vrijednošću';
+  const bars = P2.map((p, i) => { const val = f(p.v), gap = breakText(p, P2[i - 1]);
+    return { v: p.v, date: dm(p.t), cap: dm(p.t) + ' · ' + val + gap, spoken: shortDate(p.t, true) + ' · ' + val + ' · ' + sub(p) + gap, gap: !!gap }; });
+  // the trend sentence only where it says more than the % next to the number (a run of trainings, or weeks without change)
+  const said = tr && (tr.k > 1 || /tjedna/.test(tr.text));
   return '<div class="lc"><div class="hd">'+title+per+'</div>' + loadHead(f(last.v), last.v, n > 1 ? P2[n - 2].v : 0, 'od prošlog treninga', n === 1 ? single : '') +
-    (n > 1 ? lineChart('lc-' + e.id + (compact ? '-c' : ''), pts, f, sum, bare) : '<p class="none">' + esc(shortDate(last.t) + ' · ' + sub(last) + '. Graf se crta od drugog treninga.') + '</p>') +
-    (tr ? '<div class="ins '+(tr.dir > 0 ? 'up' : tr.dir < 0 ? 'dn' : 'eq')+'"><i aria-hidden="true">'+(tr.dir > 0 ? '↗' : tr.dir < 0 ? '↘' : '→')+'</i>'+esc(tr.text)+'</div>' : '') +
+    (n > 1 ? BarChart.render({ bars, title: compact ? LOAD_LABEL[k] + ' po treningu' : '', label: sum + ' Odaberi stupac dodirom ili strelicama.', height: compact ? 132 : 140, restWhere: 'svi su u tablici', table: false })
+      : '<p class="none">' + esc(shortDate(last.t) + ' · ' + sub(last) + '. ' + (first ? 'Graf se crta od drugog treninga.' : 'Graf se crta od dva treninga u razdoblju.')) + '</p>') +
+    (said ? '<div class="ins '+(tr.dir > 0 ? 'up' : tr.dir < 0 ? 'dn' : 'eq')+'"><i aria-hidden="true">'+(tr.dir > 0 ? '↗' : tr.dir < 0 ? '↘' : '→')+'</i>'+esc(tr.text)+'</div>' : '') +
     (sr.partial ? '<p class="none">U dijelu zapisa nedostaju podaci. Prikazan je poznati dio rada.</p>' : '') +
     (bare ? '' : exLoadTable(k, P2, f)) + '</div>';
 }
@@ -6000,12 +5959,14 @@ function weekLoadHtml(compact){
   let out = head;
   if (anyVl) { const a = avg('vl'), f = v => loadFmt('vl', v);
     out += '<div class="lc"><div class="hd"><span class="t">Snaga · volumen tereta</span><span class="t">zadnjih 8 tjedana</span></div>' + loadHead(f(cur.vl), cur.vl, a, 'od prosjeka 4 tjedna', 'ovaj tjedan') +
-      weekBars('wk-vl', W, [{ k: 'vl', cls: 'bs' }], f, a, 'Volumen tereta po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.vl) + pct(cur.vl, a) + '; prosjek prethodna 4 tjedna ' + f(a) + '.', w => range(w)) +
+      BarChart.render({ id: 'wk-vl', height: 132, table: false, avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Volumen tereta po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.vl) + pct(cur.vl, a) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
+        bars: W.map(w => ({ v: w.vl, date: dm(w.ws), cap: range(w) + ' · ' + f(w.vl) })) }) +
       chartTable(['Tjedan', 'Volumen tereta'], W.slice().reverse().map(w => [range(w), f(w.vl)])) + '</div>'; }
   if (anyM) { const a = avg('m'), f = v => loadFmt('m', v);
     const speedText = w => w.speedUnknown ? (w.hsr > 0 ? f(w.hsr) + ' poznato; dio nije zabilježen' : 'Nije potpuno zabilježeno') : f(w.hsr);
     out += '<div class="lc"><div class="hd"><span class="t">Teren · metri</span><span class="t">zadnjih 8 tjedana</span></div>' + loadHead(f(cur.m), cur.m, a, 'od prosjeka 4 tjedna', 'ovaj tjedan') +
-      weekBars('wk-m', W, unknownSpeed ? [{ k:'m', cls:'bt1' }] : [{ k: 'ost', cls: 'bt1' }, { k: 'hsr', cls: 'bt2' }], f, a, 'Metri na terenu po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.m) + pct(cur.m, a) + (unknownSpeed ? '; raspodjela brzine nije potpuno zabilježena' : ', od toga brzo trčanje ' + f(cur.hsr)) + '; prosjek prethodna 4 tjedna ' + f(a) + '.', w => range(w) + ' · brzo ' + speedText(w)) +
+      BarChart.render({ id: 'wk-m', height: 132, table: false, avg: { v: a, text: 'prosjek ' + f(a) }, label: 'Metri na terenu po tjednima, zadnjih 8 tjedana. Ovaj tjedan ' + f(cur.m) + pct(cur.m, a) + (unknownSpeed ? '; raspodjela brzine nije potpuno zabilježena' : ', od toga brzo trčanje ' + f(cur.hsr)) + '; prosjek prethodna 4 tjedna ' + f(a) + '. Odaberi tjedan dodirom ili strelicama.',
+        bars: W.map(w => ({ segs: unknownSpeed ? [{ v: w.m, cls: 'bt1' }] : [{ v: w.ost, cls: 'bt1' }, { v: w.hsr, cls: 'bt2' }], date: dm(w.ws), cap: range(w) + ' · ' + f(w.m) + ' · brzo ' + speedText(w) })) }) +
       (unknownSpeed ? '<p class="none">Stupci prikazuju ukupne poznate metre. Raspodjela brzog trčanja nije potpuno zabilježena; nepoznati metri nisu prikazani kao sporo trčanje.</p>' : '<div class="lg2"><span><i class="k1"></i>Ostali metri</span><span><i class="k2"></i>Brzo trčanje</span></div>') +
       chartTable(['Tjedan', 'Metri', 'Poznato brzo trčanje'], W.slice().reverse().map(w => [range(w), f(w.m), speedText(w)])) + '</div>'; }
   return out;
@@ -7907,9 +7868,6 @@ const A = {
   progInfo: () => { S.sheet = { kind:'progInfo' }; render(); },
   loadInfo: () => go({ v:'loadInfo' }),
   loadRange: d => { S.loadRange = d.v; render(); },   // the period of the exercise chart stays while the app is open
-  // a tap on a chart column shows that point; a second tap on it hides it (only the drawn chart changes, nothing is stored)
-  ltip: (d, el) => { const svg = el.closest('svg'); if (!svg) return; const g = svg.querySelector('.tipg[data-i="'+d.i+'"]'), on = g && g.classList.contains('on');
-    svg.querySelectorAll('.tipg.on').forEach(x => x.classList.remove('on')); if (g && !on) g.classList.add('on'); },
   sheetDone: () => { S.sheet = null; render(); },
   descMore: (d, el) => { const open = el.getAttribute('aria-expanded') !== 'true', text = el.previousElementSibling;
     if (text) text.classList.toggle('clamp', !open); el.setAttribute('aria-expanded', String(open)); el.textContent = open ? 'manje' : 'više'; },

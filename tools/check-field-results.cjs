@@ -100,9 +100,11 @@ test('weekly totals preserve known metres and visibly flag unknown speed or miss
   const now=Date.UTC(2026,10,5,12),W=weeks([{kind:'field',at:now,load:{m:1500,min:5}},{kind:'field',at:now,refId:'mas-test-5-min'}],now);
   assert.equal(W[7].m,1500);assert.equal(W[7].hsr,0);assert.equal(W[7].partial,true);assert.equal(W[7].speedUnknown,true);
   const begin=source.indexOf('function weekLoadHtml(compact)'),end=source.indexOf('// the field page:',begin),segments=[];
-  const html=new Function('weekLoads','shortDate','calDay','loadFmt','loadHead','weekBars','chartTable',source.slice(begin,end)+';return weekLoadHtml(true);')(
-    ()=>W,String,(at,n)=>at+n*864e5,(_,v)=>String(v),()=>'',(_,rows,seg)=>{segments.push(seg);return '';},(headers,rows)=>JSON.stringify({headers,rows}));
-  assert.deepEqual(segments,[[{k:'m',cls:'bt1'}]]);
+  // 1.26.0: the shared bar chart (BarChart.render) draws the weeks; with unknown speed every week is one known-metres segment
+  const chart={render:vm=>{segments.push(vm.bars.map(b=>b.segs.map(s=>s.cls)));return '';}};
+  const html=new Function('weekLoads','shortDate','calDay','loadFmt','loadHead','BarChart','dm','chartTable',source.slice(begin,end)+';return weekLoadHtml(true);')(
+    ()=>W,String,(at,n)=>at+n*864e5,(_,v)=>String(v),()=>'',chart,String,(headers,rows)=>JSON.stringify({headers,rows}));
+  assert.deepEqual(segments,[Array(8).fill(['bt1'])]);
   assert.match(html,/Nije potpuno zabilježeno/);assert.doesNotMatch(html,/Ostali metri<\/span>/);
 });
 test('rep trends and history never fill explicit missing reps, weight or seconds with scalar plans',()=>{
@@ -183,7 +185,7 @@ test('88/89/90-second finish, rating update and stored AU use exact elapsed seco
   }
 });
 test('accessible chart tables retain every supplied column including unknown speed evidence',()=>{
-  const start=source.indexOf('function chartTable('),end=source.indexOf('// pts:',start);
+  const start=source.indexOf('function chartTable('),end=source.indexOf('// a break of more than 2 weeks',start);
   const table=new Function('esc',source.slice(start,end)+';return chartTable;')(value=>String(value).replace(/</g,'&lt;'));
   const html=table(['Tjedan','Metri','Poznato brzo trčanje'],[['Ovaj tjedan','1500 m','Nije potpuno zabilježeno']]);
   assert.equal((html.match(/scope="col"/g)||[]).length,3);assert.equal((html.match(/<td>/g)||[]).length,3);
