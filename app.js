@@ -6101,12 +6101,12 @@ VIEWS.progress = function(t=top()){
   const chartPinnedIds = S.settings.progressPinnedIds.filter(id=>candidates.includes(id));
   const chartPeriod = S.settings.analysisPeriod, from = TrainingLoad.periodStart(now,chartPeriod);
   const trend = (id,since) => ProgressModel.exerciseTrend({...insightInput,from:since,exerciseId:id});
-  // "with data": recorded in the chosen period (a lift whose weight rises each week has no same-weight comparison, and then
-  // the chart opens on Količina rada)
+  // "with data": recorded in the chosen period
   const chartExerciseId = candidates.includes(t.chartExerciseId) ? t.chartExerciseId : chartPinnedIds[0] || defaultChartExercise(candidates,id=>from===null||(hist[id]||[]).some(x=>x.at>=from));
-  const chartComparison = chartExerciseId ? trend(chartExerciseId,from) : null;
-  const chartHasComparison = !!(chartComparison || (from!==null && chartExerciseId && trend(chartExerciseId,null)));
-  const chartPinnedTrends = chartPinnedIds.map(id=>id===chartExerciseId?chartComparison:trend(id,from)).filter(Boolean);
+  const chartPinnedTrends = chartPinnedIds.map(id=>trend(id,from)).filter(Boolean);
+  // 1.26.0: Izvedba is the exercise trend card (the best set per training), so it is never empty when the weight rises
+  const chartEx = chartExerciseId && S.ex[chartExerciseId];
+  const chartTrendHtml = chartEx ? ExerciseTrend.card(trendModel(chartEx,{from,now,compact:true,period:TREND_PERIOD[chartPeriod]})) : '';
   const fullVolume = from === null && exerciseCharts.find(chart=>chart.id===chartExerciseId)?.html;
   const chartVolumeHtml = chartExerciseId ? fullVolume || exLoadCard(S.ex[chartExerciseId], 'sve', true, false, {now,from}) : '';
   // records: a best estimated max that beat an earlier best, set in the last 30 days (your first weight is not a record);
@@ -6133,7 +6133,7 @@ VIEWS.progress = function(t=top()){
       }
     }});
   return ProgressView.render({
-    chartMetric:t.chartMetric,chartExerciseId,chartPeriod,chartComparison,chartVolumeHtml,chartHasComparison,
+    chartMetric:t.chartMetric,chartExerciseId,chartPeriod,chartTrendHtml,chartTrendTabs:!!chartEx&&!breathCalmEx(chartEx),chartVolumeHtml,
     chartExercises,chartPinnedIds,chartPinnedTrends,topbarHtml,loadHtml,
     goal:GOALS[S.settings.goal]?.name,nextStep:daily.recommendation.title.replace(/^Danas:\s*/,''),
     nextStepLabel:daily.recommendation.action?.type==='history'?'Danas':'Sljedeći korak',

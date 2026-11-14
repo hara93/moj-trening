@@ -332,49 +332,6 @@
   function drill(topic,title,subtitle,action) {
     return '<button type="button" class="pg-drill-row" '+(action || 'data-a="progressDetail" data-topic="'+topic+'"')+'><span><strong>'+esc(title)+'</strong>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span><span aria-hidden="true">›</span></button>';
   }
-  function chartComparison(vm, id) {
-    var item = Object.prototype.hasOwnProperty.call(vm,'chartComparison') ? vm.chartComparison : comparisons(vm).find(function (entry) { return entry.id===id; });
-    return item && item.id===id ? item : null;
-  }
-  function chartPoints(item) {
-    return Array.isArray(item.points) && item.points.length>=2 ? item.points : [
-      {at:item.previousAt,value:item.previous},{at:item.currentAt,value:item.current}
-    ];
-  }
-  function pointAttributes(item,point,index,count) {
-    var key=index===count-1?'current':index===count-2?'previous':'point-'+index;
-    return ' data-a="progressDetail" data-topic="point" data-id="'+esc(item.id)+'" data-point="'+key+'" data-point-index="'+index+'" aria-label="'+
-      esc(shortDate(point.at)+', '+amount(point.value)+' '+item.unit+'. Prikaži zapis')+'"';
-  }
-  function pointButton(item,point,index,count,year) {
-    return '<button type="button"'+pointAttributes(item,point,index,count)+'><span>'+esc(year?shortDate(point.at):weekDate(point.at))+'</span><strong>'+
-      esc(amount(point.value))+' <small>'+esc(item.unit)+'</small></strong><i aria-hidden="true">↗</i></button>';
-  }
-  function chartLoadContext(item) {
-    return finite(item.kg) ? 'Najbolja puna serija · '+amount(item.kg)+' kg u zapisu'+(item.sides===2?' · obje strane odrađene':'')+'.' : '';
-  }
-  function mainPerformance(item) {
-    if(!item)return '<div class="pg-main-empty"><h3>Nema dovoljno usporedivih izvedbi</h3><p>Za ovaj trend trebaju barem dvije usporedive izvedbe u odabranom razdoblju.</p></div>';
-    var points=chartPoints(item), count=points.length, first=points[0], last=points[count-1];
-    var min=first.value,max=first.value;
-    points.forEach(function(point){min=Math.min(min,point.value);max=Math.max(max,point.value);});
-    var padding=Math.max(1,max-min)*.25,lo=Math.max(0,min-padding),hi=max+padding;
-    var year=new Date(first.at).getFullYear()!==new Date(last.at).getFullYear();
-    var context=count>2?chartLoadContext(item):item.context||'';
-    var x=function(at){return 48+241*(at-first.at)/Math.max(1,last.at-first.at);};
-    var y=function(v){return 115-(v-lo)/(hi-lo)*84;};
-    var text=item.name+' · Usporedive izvedbe ('+count+'). '+shortDate(first.at)+' '+amount(first.value)+' '+item.unit+'; '+shortDate(last.at)+' '+amount(last.value)+' '+item.unit+'. '+context;
-    var graph='<svg class="pg-main-line" viewBox="0 0 320 150" role="img" aria-label="'+esc(text)+'">';
-    [lo,(lo+hi)/2,hi].forEach(function(v){graph+='<line class="pg-main-grid" x1="32" x2="306" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="pg-main-axis" x="25" y="'+(y(v)+3)+'" text-anchor="end">'+esc(amount(v))+'</text>';});
-    graph+='<path class="pg-main-path" d="'+points.map(function(point,index){return (index?'L':'M')+x(point.at)+' '+y(point.value);}).join(' ')+'"/>';
-    graph+=points.map(function(point,index){var latest=index===count-1;return '<circle class="pg-main-dot'+(latest?' pg-main-current':'')+'" cx="'+x(point.at)+'" cy="'+y(point.value)+'" r="'+(latest?5:4)+'"/>';}).join('');
-    graph+=[first,last].map(function(point){return '<text class="pg-main-axis" x="'+x(point.at)+'" y="143" text-anchor="middle">'+esc(year?shortDate(point.at):weekDate(point.at))+'</text>';}).join('')+'</svg>';
-    var hits='<div class="pg-point-hits">'+points.map(function(point,index){return '<button type="button" class="pg-point-hit" tabindex="-1"'+pointAttributes(item,point,index,count)+' style="left:'+(x(point.at)/320*100)+'%;top:'+(y(point.value)/150*100)+'%"></button>';}).join('')+'</div>';
-    var rest=count>2?'<details class="pg-trend-records"><summary>Ostali zapisi u razdoblju · '+(count-2)+'</summary><div class="pg-point-buttons">'+
-      points.slice(1,-1).map(function(point,index){return pointButton(item,point,index+1,count,year);}).join('')+'</div></details>':'';
-    return '<div id="pg-performance" class="pg-main-performance"><p class="pg-main-context">'+esc(context)+'</p><div class="pg-performance-plot">'+graph+hits+'</div><div class="pg-point-buttons">'+
-      pointButton(item,first,0,count,year)+pointButton(item,last,count-1,count,year)+'</div>'+rest+'</div>';
-  }
   function ringPoint(radius, angle) {
     return (44 + Math.sin(angle) * radius).toFixed(2) + ' ' + (44 - Math.cos(angle) * radius).toFixed(2);
   }
@@ -458,9 +415,9 @@
     if(!selected)return content+(items.length?'<div class="pg-chart-actions"><button type="button" class="pg-choose" data-a="progressDetail" data-topic="choose" aria-label="Odaberi vježbu za graf" aria-haspopup="dialog">'+pickerSearchIcon+'</button></div>':'')+
       '</div><div class="pg-main-empty pg-main-unavailable"><p>Graf će se prikazati kad spremiš dovoljno izvedbi iste vježbe.</p></div></section>';
     var id=selected.id,isPinned=pinned.some(function(item){return item.id===id;}),pinFull=!isPinned&&pinned.length>=3;
-    var comparison=comparisons(vm).find(function(item){return item.id===id;});
-    var hasComparison=typeof vm.chartHasComparison==='boolean'?vm.chartHasComparison:!!comparison;
-    var metric=['performance','volume'].includes(vm.chartMetric)?vm.chartMetric:hasComparison?'performance':'volume';
+    // 1.26.0: Izvedba is the exercise trend card the app draws (the best set per training); calm breathing has only its summary
+    var tabs=vm.chartTrendTabs!==false;
+    var metric=tabs&&vm.chartMetric==='volume'?'volume':'performance';
     var exercise=(Array.isArray(vm.exercises)?vm.exercises:[]).find(function(item){return item.id===id;});
     var volume=Object.prototype.hasOwnProperty.call(vm,'chartVolumeHtml')?vm.chartVolumeHtml:exercise&&exercise.html;
     content+='<div class="pg-chart-actions"><button type="button" class="pg-pin" data-a="progressPin" data-id="'+esc(id)+'" aria-label="Prati vježbu" aria-pressed="'+isPinned+'"'+(pinFull?' disabled':'')+'>'+pickerPinIcon+'<span>'+(isPinned?'Pratim':'Prati')+'</span></button>'+
@@ -475,8 +432,8 @@
       return '<button type="button" data-a="progressExercise" data-id="'+esc(item.id)+'" aria-pressed="'+(item.id===id)+'"><span>'+esc(item.name)+'</span>'+readout+'</button>';
     }).join('')+'</div></div>';
     if(pinFull)content+='<p class="pg-pin-hint">Pratiš 3 vježbe. Odaberi jednu od njih i isključi praćenje za novi odabir.</p>';
-    return content+'<div class="pg-metric-tabs" role="group" aria-label="Mjera napretka"><button type="button" data-a="progressMetric" data-v="performance" aria-pressed="'+(metric==='performance')+'">Izvedba</button><button type="button" data-a="progressMetric" data-v="volume" aria-pressed="'+(metric==='volume')+'">Količina rada</button></div>'+
-      (metric==='performance'?mainPerformance(chartComparison(vm,id)):volume?'<div class="pg-main-volume">'+volume+'</div>':'<div class="pg-main-empty"><h3>Još nema podataka o količini rada</h3><p>U odabranom razdoblju nema zabilježenog rada za ovu vježbu.</p></div>')+
+    return content+(tabs?'<div class="pg-metric-tabs" role="group" aria-label="Mjera napretka"><button type="button" data-a="progressMetric" data-v="performance" aria-pressed="'+(metric==='performance')+'">Izvedba</button><button type="button" data-a="progressMetric" data-v="volume" aria-pressed="'+(metric==='volume')+'">Količina rada</button></div>':'')+
+      (metric==='performance'?vm.chartTrendHtml||'<div class="pg-main-empty"><h3>Još nema izvedbi</h3><p>U odabranom razdoblju nema zabilježene izvedbe ove vježbe.</p></div>':volume?'<div class="pg-main-volume">'+volume+'</div>':'<div class="pg-main-empty"><h3>Još nema podataka o količini rada</h3><p>U odabranom razdoblju nema zabilježenog rada za ovu vježbu.</p></div>')+
       '<button type="button" class="pg-chart-footer" data-a="openEx" data-id="'+esc(id)+'">Vježba i puna povijest <span aria-hidden="true">›</span></button></section>';
   }
   function pickerRows(items,selectedId) {
@@ -529,15 +486,6 @@
       pickerSelected=selectedChoice(lastVM,pickerList,pinnedChoices(lastVM,pickerList)).id;
       body='<label class="pg-picker-search">'+pickerSearchIcon+'<input id="progress-exercise-search" type="search" aria-label="Pretraži zabilježene vježbe" placeholder="Traži vježbu" autocomplete="off"></label>'+
         '<div class="pg-picker-list" role="group" aria-label="Zabilježene vježbe">'+pickerRows(pickerList,pickerSelected)+'</div>';
-    } else if(topic==='point') {
-      var item=chartComparison(lastVM,(data||{}).id),points=item?chartPoints(item):[];
-      var index=data&&data.pointIndex!=null?Number(data.pointIndex):points.length-(data&&data.point==='previous'?2:1),point=points[index];
-      if(point){
-        var reserveLabel=item.kind==='time'?'Rezerva u sekundama':'RIR';
-        var context=point.reserve===undefined?item.context||'':chartLoadContext(item)+' '+(point.reserve===null?'Rezerva nije zabilježena.':reserveLabel+' '+amount(point.reserve)+'.');
-        title=shortDate(point.at);
-        body='<h3>'+esc(item.name)+'</h3><div class="pg-point-detail"><span>Najbolja potpuno odrađena serija</span><strong>'+esc(amount(point.value))+' '+esc(item.unit)+'</strong><p>'+esc(context)+'</p></div><button type="button" class="pg-exercise-link" data-a="openEx" data-id="'+esc(item.id)+'">Vježba i puna povijest <span aria-hidden="true">↗</span></button>';
-      }else body=empty('Zapis za ovu točku nije dostupan.');
     } else {
       var keys={activity:'Aktivnost i kontinuitet',performance:'Usporedive izvedbe',suggestions:'Plan i prijedlozi',load:'Tjedni trendovi',exercises:'Trendovi vježbi',records:'Rekordi',rules:'Pravilo napredovanja'};
       title=keys[topic] || 'Detalji napretka';source=cache.content.querySelector('#pg-'+topic);
