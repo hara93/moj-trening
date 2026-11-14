@@ -29,6 +29,9 @@ function data() {
     if (w === 0) items.push(sets('bench-press', 3, { kg: 50, reps: 5 }));
     if (w === 9) items.push(sets('bench-press', 3, { kg: 60, reps: 5 }), sets('bench-press', 2, { kg: 40, reps: 10 }));
     if (w === 8) items.push(sets('hip-thrust', 3, { kg: 70, reps: 8 }));
+    // back squat: an earlier training edited to "broj serija nepoznat", then a normal one; Bugarski once on one side only
+    if (w === 7) items.push({ exId: 'back-squat', measure: 'sets', sets: 3, historySetsUnknown: true, sides: false, kg: 60, reps: 5, rest: 120 });
+    if (w === 9) items.push(sets('back-squat', 3, { kg: 70, reps: 5 }), sets('bugarski', 3, { kg: 10, reps: 8, sides: true, sideCounts: [1, 1, 1] }));
     backup.log.push(entry('w' + w, at, items));
     backup.log.push({ historyId: 'charts-team-' + w, kind: 'team', teamType: 'training', name: 'Klupski trening', at: at + 2 * DAY, secs: 5400, srpe: 5 });
     if (w % 2) backup.log.push({ historyId: 'charts-field-' + w, kind: 'field', refId: 'intervali-15-15', name: 'Teren', at: at + 3 * DAY, secs: 1800, srpe: 7,
@@ -178,6 +181,14 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       panel = await trends(page, 'hip-thrust');
       assert.match(await panel.locator('.xt-calm').innerText(), /^Prvi trening s ovom vježbom/);
       await closeTrends(page);
+      // every training counts, also one the chart cannot draw: never "Prvi trening" or "Još nema" for those
+      panel = await trends(page, 'back-squat');
+      assert.equal(await panel.locator('.xt-calm').innerText(), 'Samo jedan trening ima vrijednost za graf.');
+      assert.deepEqual(await panel.locator('.xt-range button').allInnerTexts(), ['1 mj. 2', '3 mj. 2', 'Sve 2'], 'the chips count both trainings');
+      await closeTrends(page);
+      panel = await trends(page, 'bugarski');
+      assert.equal(await panel.locator('.xt-calm').innerText(), 'Za ovaj trening nije zabilježena vrijednost koja se može usporediti.');
+      await closeTrends(page);
 
       // ---- Napredak: Izvedba is never empty while the kg rises (the newest deadlift is the first at 110 kg) ----
       await page.locator('.tab[data-tab="analytics"]').click();
@@ -235,7 +246,7 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.match(await vl.locator('.bc-cap p').innerText(), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
       await page.keyboard.press('Escape');
       assert.deepEqual(errors, []);
-      checks[tag] = { trendovi: ['deadlift', 'farmers-walk', 'db-row', 'push-up', 'plank', 'bench-press', 'hip-thrust'], napredakBars: 8, loadBins: n };
+      checks[tag] = { trendovi: ['deadlift', 'farmers-walk', 'db-row', 'push-up', 'plank', 'bench-press', 'hip-thrust', 'back-squat', 'bugarski'], napredakBars: 8, loadBins: n };
       await context.close();
     }
     console.log('Passed one chart style (' + engine + '): Trendovi per type, bar choice by tap/‹ ›/keys, Napredak Izvedba with rising kg, load charts with their buttons, 375/393 without overflow, words ≥ 13 px. ' + JSON.stringify(checks));

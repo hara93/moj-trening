@@ -52,6 +52,13 @@
     });
     return out.filter(function (s) { return s.rows.length; });
   }
+  // how many trainings have this exercise at all (any measure, an unknown set count too; skipped ones are not in the history),
+  // ever and from `from` on: "Prvi trening" and the empty texts count these, never only the trainings the chart can draw
+  function counts(items, from) {
+    var ever = new Set(), inP = new Set();
+    (Array.isArray(items) ? items : []).forEach(function (x) { if (!x || typeof x.at !== 'number' || x.skipped) return; ever.add(x.at); if (from == null || x.at >= from) inP.add(x.at); });
+    return { total: ever.size, inPeriod: inP.size };
+  }
   // what kind of progress the exercise can truthfully show. ex: { cat, breath ('calm'|'sprint'|''), run, kg (kind or ''), measure }
   function type(ex, list, measure) {
     ex = ex || {}; list = list || [];
@@ -85,17 +92,19 @@
   function tile(label, text) { return { label: label, text: String(text) }; }
   function maxOf(list) { return Math.max.apply(null, [0].concat(list)); }
 
-  // the view model of the card. o: { sessions (in the period, oldest first), total (trainings ever), now, period (e.g.
-  // 'zadnjih 30 dana' or ''), compact, chips, weekStart }
+  // the view model of the card. o: { sessions (in the period, oldest first), total (trainings ever with this exercise, from
+  // counts()), inPeriod (trainings with it in the period), now, period (e.g. 'zadnjih 30 dana' or ''), compact, chips, weekStart }
   function model(ex, o) {
     ex = ex || {}; o = o || {};
     var now = o.now == null ? Date.now() : o.now, list = o.sessions || [], t = type(ex, list, ex.measure), compact = !!o.compact;
     var total = o.total == null ? list.length : o.total, inP = o.period ? ' · ' + o.period : '';
+    var inPer = o.inPeriod == null ? (o.period ? list.length : total) : o.inPeriod;
     var vm = { type: t, compact: compact, chips: o.chips || null };
     var d = function (at) { return date(at, now); };
-    var one = function () { return total === 1 ? 'Prvi trening s ovom vježbom. Graf se crta od drugog treninga.' : o.period ? 'Jedan trening u razdoblju. Odaberi dulje razdoblje za graf.' : 'Samo jedan trening ima vrijednost za graf.'; };
+    var one = function () { return total === 1 ? 'Prvi trening s ovom vježbom. Graf se crta od drugog treninga.' : o.period && inPer === 1 ? 'Jedan trening u razdoblju. Odaberi dulje razdoblje za graf.' : 'Samo jedan trening ima vrijednost za graf.'; };
+    var none = function () { return (inPer === 1 ? 'Za ovaj trening' : 'Za ove treninge') + ' nije zabilježena vrijednost koja se može usporediti.'; };
     if (!list.length) {
-      vm.calm = total ? 'U odabranom razdoblju nema treninga s ovom vježbom. Odaberi dulje razdoblje.' : 'Još nema spremljenih treninga s ovom vježbom. Nakon prvog ovdje vidiš najbolju izvedbu, a od drugog i graf.';
+      vm.calm = !total ? 'Još nema spremljenih treninga s ovom vježbom. Nakon prvog ovdje vidiš najbolju izvedbu, a od drugog i graf.' : !inPer ? 'U odabranom razdoblju nema treninga s ovom vježbom. Odaberi dulje razdoblje.' : none();
       return vm;
     }
     var db = ex.kg === 'db', side = list.some(function (s) { return s.sides; }), ps = side ? ' po strani' : '', runM = ex.runM || 35;
@@ -132,8 +141,12 @@
     var pts = list.map(function (s) { return { s: s, t: s.at, b: best(t, s) }; }).filter(function (p) { return p.b; });
     var left = list.filter(function (s) { return !best(t, s); });
     var noKg = t === 'weight' ? left.filter(function (s) { return s.rows.some(function (r) { return r.reps > 0 && !(r.kg > 0); }); }).length : 0;
-    var leftNotes = [noKg ? 'Graf ne prikazuje treninge bez tereta (' + noKg + ').' : '', left.length - noKg ? 'Graf ne prikazuje treninge bez zabilježene vrijednosti (' + (left.length - noKg) + ').' : ''];
-    if (!pts.length) { vm.calm = 'Za ove treninge nije zabilježena vrijednost koja se može usporediti.'; return vm; }
+    // a recorded 0 is a value, not a missing one; trainings the list never had (an unknown set count, one side only, another
+    // measure) are counted from inPeriod
+    var secK = ['hold', 'carry', 'timed', 'calm'].indexOf(t) !== -1, zero = left.filter(function (s) { return s.rows.every(function (r) { return (secK ? r.sec : r.reps) === 0; }); }).length;
+    var other = left.length - noKg - zero + Math.max(0, inPer - n);
+    var leftNotes = [noKg ? 'Graf ne prikazuje treninge bez tereta (' + noKg + ').' : '', zero ? 'Graf ne prikazuje treninge s 0 ' + (secK ? 's' : 'ponavljanja') + ' (' + zero + ').' : '', other ? 'Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (' + other + ').' : ''];
+    if (!pts.length) { vm.calm = none(); return vm; }
     var better = function (a, b) { return t === 'weight' ? (b.b.kg > a.b.kg || (b.b.kg === a.b.kg && b.b.reps > a.b.reps)) : b.b.v > a.b.v; };
     var latestHero = ['count', 'calm', 'timed', 'run'].indexOf(t) !== -1, L = pts[pts.length - 1];
     var H = latestHero ? L : pts.reduce(function (a, p) { return better(p, a) ? a : p; }), before = pts.slice(0, -1);
@@ -192,7 +205,7 @@
     }
     if (pts.length === 1 && t !== 'calm') {
       vm.change = null; vm.bars = [];
-      vm.calm = n === 1 ? one() : noKg ? 'Samo jedan trening s teretom. ' + leftNotes[0] : 'Samo jedan trening ima vrijednost za graf. ' + leftNotes.join(' ').trim();
+      vm.calm = n === 1 ? one() : noKg ? 'Samo jedan trening s teretom. ' + leftNotes[0] : ('Samo jedan trening ima vrijednost za graf. ' + leftNotes.filter(Boolean).join(' ')).trim();
     }
     // four true tiles per type; labels that read right with any number
     var canE1 = t === 'weight' && !!ex.kg && ex.cat !== 'Eksplozivnost' && ex.cat !== 'Kondicija';
@@ -271,5 +284,5 @@
     return '<div class="xt' + (vm.compact ? ' xt-compact' : '') + '" data-trend-type="' + esc(vm.type || '') + '">' + chips(vm) + hero(vm) + (bars || calm) + tiles(vm) +
       (vm.compact ? '' : history(vm) + (vm.note ? '<p class="xt-note">' + esc(vm.note) + '</p>' : '')) + '</div>';
   }
-  return { sessions: sessions, type: type, best: best, model: model, card: card, date: date };
+  return { sessions: sessions, counts: counts, type: type, best: best, model: model, card: card, date: date };
 });

@@ -2376,15 +2376,16 @@ const TREND_PERIOD = { '7d': 'zadnjih 7 dana', '1m': 'zadnjih 30 dana', '3m': 'z
 const trendEx = e => ({ cat: e.cat, kg: kgKind(e) || '', measure: e.measure, run: runDrill(e), runM: (typeof loadFx === 'function' && loadFx(e).runM) || e.runM || 35,
   breath: breathOf(e) ? (e.breath.kind === 'sprint' ? 'sprint' : 'calm') : '' });
 const trendSessions = (e, measure, from, now) => ExerciseTrend.sessions(historyOf(e.id, now), { measure, from, rowsOf: x => HistoryModel.recordedRows(x), loadOf: itemLoad, e1Of: bestRecordedLift });
+// "Prvi trening" and the empty texts count every training with the exercise (as exLoadCard does), not only the drawable ones
 function trendModel(e, o){
-  const now = o.now ?? Date.now(), list = trendSessions(e, o.measure, o.from, now), total = o.from == null ? list.length : trendSessions(e, o.measure, null, now).length;
-  return ExerciseTrend.model(trendEx(e), { sessions: list, total, now, period: o.from == null ? '' : o.period || '', compact: o.compact, chips: o.chips, weekStart: weekStart(now) });
+  const now = o.now ?? Date.now(), list = trendSessions(e, o.measure, o.from, now), c = ExerciseTrend.counts(historyOf(e.id, now), o.from);
+  return ExerciseTrend.model(trendEx(e), { sessions: list, total: c.total, inPeriod: c.inPeriod, now, period: o.from == null ? '' : o.period || '', compact: o.compact, chips: o.chips, weekStart: weekStart(now) });
 }
 // the period chips count trainings with this exercise; the choice is for this exercise only and resets to Sve (never saved)
 function workoutTrendsHtml(item) {
   const e=S.ex[item.exId],now=Date.now(),r=S.trendRange,key=r&&r.id===e.id&&TREND_RANGES.some(x=>x[0]===r.v)?r.v:'all';
-  const measure=breathOf(e)?null:item.measure,all=trendSessions(e,measure,null,now).length;
-  const counts=TREND_RANGES.map(x=>trendSessions(e,measure,TrainingLoad.periodStart(now,x[0]),now).length);
+  const measure=breathOf(e)?null:item.measure,h=historyOf(e.id,now),all=ExerciseTrend.counts(h).total;
+  const counts=TREND_RANGES.map(x=>ExerciseTrend.counts(h,TrainingLoad.periodStart(now,x[0])).inPeriod);
   const chips=all>1?TREND_RANGES.map((x,i)=>({v:x[0],id:e.id,label:x[1],count:counts[i],pressed:x[0]===key,spoken:x[2]+', '+counts[i]+' '+plural(counts[i],'trening','treninga','treninga')})):null;
   const from=all>1?TrainingLoad.periodStart(now,key):null;
   return '<div class="workout-trends-body xt-trends"><h1>'+esc(e.name)+'</h1>'+ExerciseTrend.card(trendModel(e,{measure,from,now,chips,period:TREND_PERIOD[key]}))+'</div>';

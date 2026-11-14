@@ -10,8 +10,9 @@ const e1Of=x=>{let b=null;for(const r of History.recordedRows(x)||[])if(r.kg>0&&
 const lift=(n,kg,reps,extra={})=>({at:at(n),exId:'x',measure:'sets',sets:3,setsDone:3,done:true,sides:false,kg,reps,...extra});
 const timed=(n,sec,kg,extra={})=>({at:at(n),exId:'x',measure:'time',sets:2,setsDone:2,done:true,sides:false,sec,kg,reps:10,...extra});
 const sessions=(items,o={})=>Trend.sessions(items,{rowsOf:x=>History.recordedRows(x),loadOf,e1Of,...o});
-const model=(ex,items,o={})=>{const all=sessions(items,{measure:o.measure}),list=o.from==null?all:sessions(items,{measure:o.measure,from:o.from});
-  return Trend.model({cat:'Snaga',kg:'bar',measure:'sets',...ex},{sessions:list,total:all.length,now,period:o.period||'',compact:o.compact,weekStart:o.weekStart});};
+// like the app's trendModel: the chart draws the usable trainings; "Prvi trening" and the empty texts count every training
+const model=(ex,items,o={})=>{const list=sessions(items,{measure:o.measure,from:o.from}),c=Trend.counts(items,o.from);
+  return Trend.model({cat:'Snaga',kg:'bar',measure:'sets',...ex},{sessions:list,total:c.total,inPeriod:c.inPeriod,now,period:o.period||'',compact:o.compact,weekStart:o.weekStart});};
 const BAR={cat:'Snaga',kg:'bar'};
 
 test('weighted lifts: the hero is the best set actually lifted and the change compares the same reps (or the same kg)',()=>{
@@ -77,6 +78,30 @@ test('"Prvi trening" only for the first training ever; one training in a period 
   const empty=model(BAR,items,{from:now+DAY});
   assert.match(empty.calm,/U odabranom razdoblju nema treninga/);
   assert.match(model(BAR,[]).calm,/^Još nema spremljenih treninga/);
+});
+
+test('every training counts for "Prvi trening" and the empty texts, also one the chart cannot draw',()=>{
+  // an earlier training edited to "broj serija nepoznat": the newest is not the first, and the count says so
+  const unknown=model(BAR,[lift(0,80,5,{historySetsUnknown:true,setsDone:undefined}),lift(9,100,5)]);
+  assert.equal(Trend.counts([lift(0,80,5,{historySetsUnknown:true}),lift(9,100,5)]).total,2);
+  assert.doesNotMatch(unknown.calm,/Prvi trening/);assert.match(unknown.calm,/^Samo jedan trening ima vrijednost za graf\./);
+  // done once on one side only: there is a training, it just has no comparable value
+  const oneSide=model({cat:'Snaga',kg:'db'},[lift(9,20,8,{sides:true,sideCounts:[1,1,1]})]);
+  assert.equal(oneSide.calm,'Za ovaj trening nije zabilježena vrijednost koja se može usporediti.');
+  assert.equal(model({cat:'Snaga',kg:'db'},[lift(8,20,8,{sides:true,sideCounts:[1,1,1]}),lift(9,20,8,{sides:true,sideCounts:[1,1,1]})]).calm,'Za ove treninge nije zabilježena vrijednost koja se može usporediti.');
+  // another measure of the same exercise counts as a training too
+  assert.doesNotMatch(model({cat:'Trup',kg:'',measure:'time'},[lift(0,0,10),timed(9,40,0)],{measure:'time'}).calm,/Prvi trening/);
+  // skipped exercises are not trainings with it
+  assert.match(model(BAR,[lift(0,80,5,{skipped:true}),lift(9,100,5)]).calm,/^Prvi trening/);
+  // the chart says how many trainings it leaves out and why
+  const left=model(BAR,[lift(0,80,5,{historySetsUnknown:true}),lift(1,80,5),lift(2,90,5)]);
+  assert.ok(left.chartNotes.includes('Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (1).'));
+});
+
+test('a recorded 0 is a value: the note says 0 ponavljanja, not "bez zabilježene vrijednosti"',()=>{
+  const bw=model({cat:'Snaga',kg:''},[lift(0,0,10),lift(1,0,12),lift(2,0,0)]);
+  assert.ok(bw.chartNotes.includes('Graf ne prikazuje treninge s 0 ponavljanja (1).'));
+  assert.ok(!bw.chartNotes.some(t=>/bez zabilježene vrijednosti/.test(t)));
 });
 
 test('the metric follows the exercise type',()=>{
