@@ -36,10 +36,12 @@
   // never counted), the summed load and the best Epley estimate. o: { measure, from, rowsOf, loadOf, e1Of }
   function sessions(items, o) {
     o = o || {};
+    // oldest first; items of one training keep their order in it (a stable sort)
     var all = (Array.isArray(items) ? items : []).filter(function (x) { return x && typeof x.at === 'number' && !x.historySetsUnknown && !x.skipped; })
-      .slice().sort(function (a, b) { return b.at - a.at; });
-    var m = o.measure || (all[0] && all[0].measure), by = new Map(), out = [];
-    all.filter(function (x) { return x.measure === m && (o.from == null || x.at >= o.from); }).reverse().forEach(function (x) {
+      .slice().sort(function (a, b) { return a.at - b.at; });
+    var newest = all.filter(function (x) { return x.at === all[all.length - 1].at; })[0];
+    var m = o.measure || (newest && newest.measure), by = new Map(), out = [];
+    all.filter(function (x) { return x.measure === m && (o.from == null || x.at >= o.from); }).forEach(function (x) {
       var s = by.get(x.at);
       if (!s) { s = { at: x.at, measure: x.measure, items: 0, rows: [], part: [], sides: false, e1: 0, load: { kg: 0, reps: 0, secs: 0, m: 0, hsr: 0 } }; by.set(x.at, s); out.push(s); }
       var full = x.sides ? 2 : 1, L = o.loadOf ? o.loadOf(x) || {} : {}, e = o.e1Of ? o.e1Of(x) : null;
