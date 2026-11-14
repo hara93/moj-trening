@@ -8178,7 +8178,8 @@ document.addEventListener('keydown', ev => {
   if (ev.key==='Escape' && S.sheet) {ev.preventDefault();dismissSheet();return;}
   const sheet=app.querySelector('.sheet');
   if (ev.key!=='Tab' || !sheet) return;
-  const controls=Array.from(sheet.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]')).filter(el=>el.getClientRects().length && !el.closest('[inert]'));
+  // a roving group (chart bars, tabs, wheel numbers) is one stop: its tabindex="-1" members are left out
+  const controls=Array.from(sheet.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]')).filter(el=>el.getAttribute('tabindex')!=='-1' && el.getClientRects().length && !el.closest('[inert]'));
   if (!controls.length) {ev.preventDefault();document.getElementById('sheet-h')?.focus();return;}
   const current=controls.indexOf(document.activeElement);
   const next=current<0?(ev.shiftKey?controls.length-1:0):(current+(ev.shiftKey?-1:1)+controls.length)%controls.length;

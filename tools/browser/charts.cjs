@@ -138,6 +138,13 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(await fig.getAttribute('data-sel'), '1');
       assert.match(await bars.nth(1).getAttribute('aria-label'), /^28\. 9\. 2026\. · 90 kg × 5/, 'the bar says its full date');
       assert.match(await fig.locator('.bc-dates .sel').innerText(), /^28\. 9\.$/);
+      // Tab inside the sheet: from the last chip to the chosen bar (one stop for all bars), then to ‹
+      await panel.locator('.xt-range button').last().focus(); await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.matches('.bc-bar[aria-current="true"]')), true, 'Tab reaches the chosen bar');
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.matches('.bc-step[data-d="-1"]')), true, 'the next Tab leaves the bars for ‹');
+      await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.matches('.xt-range button:last-child')), true, 'Shift+Tab goes back over the bars in one step');
       assert.deepEqual(await smallWords(page, '.workout-trends-body'), [], 'Trendovi words are at least 13 px');
       await noOverflow(page, 'trendovi deadlift ' + tag);
       await page.screenshot({ path: path.join(artifacts, 'charts-' + tag + '-trendovi.png') });
