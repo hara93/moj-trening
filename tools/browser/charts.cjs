@@ -117,6 +117,8 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       let panel = await trends(page, 'deadlift');
       assert.equal(await page.locator('.workout-panel-bar strong').innerText(), 'Trendovi');
       assert.deepEqual(await panel.locator('.xt-range button').allInnerTexts(), ['1 mj. 4', '3 mj. 10', 'Sve 10'], 'the period chips count real trainings');
+      // each chip's name starts with what it shows (WCAG 2.5.3), and so do Napredak's period buttons
+      assert.deepEqual(await panel.locator('.xt-range button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label'))), ['1 mj., zadnjih 30 dana, 4 treninga', '3 mj., zadnjih 90 dana, 10 treninga', 'Sve vrijeme, 10 treninga']);
       assert.match(await panel.locator('.xt-hero-main .xt-big').innerText(), /^110\s*kg × 5$/);
       assert.match(await panel.locator('.xt-hero-change').innerText(), /↑\s*30\s*kg[\s\S]*oba puta 5 pon\./);
       assert.equal(await panel.locator('.xt-hero-change').getAttribute('data-dir'), 'up');
@@ -237,6 +239,11 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(pinText, cardChange + ' (porast)', 'pin and card agree: ' + pinText + ' / ' + cardChange);
       await main.locator('[data-a="progressPin"]').click();
       assert.equal(await main.locator('.pg-metric-tabs button').first().evaluate(node => node.getBoundingClientRect().height >= 44), true);
+      for (const button of await page.locator('[data-a="progressRange"]').all()) {
+        const [shown, name] = [(await button.innerText()).trim(), await button.getAttribute('aria-label')];
+        assert.ok(name.toLowerCase().startsWith(shown.toLowerCase()) || name.toLowerCase().includes(shown.toLowerCase()), shown + ' / ' + name);
+        if (shown === '1 mj.' || shown === '3 mj.') assert.ok(name.startsWith(shown), name);
+      }
       await page.locator('[data-a="progressRange"][data-v="1m"]').click();
       assert.equal(await main.locator('.xt .bc-bar').count(), 4, 'a month of rising kg still draws every training');
       await main.locator('.xt .bc-bar').nth(1).click();

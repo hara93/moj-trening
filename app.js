@@ -2386,7 +2386,7 @@ function workoutTrendsHtml(item) {
   const e=S.ex[item.exId],now=Date.now(),r=S.trendRange,key=r&&r.id===e.id&&TREND_RANGES.some(x=>x[0]===r.v)?r.v:'all';
   const measure=breathOf(e)?null:item.measure,h=historyOf(e.id,now),all=ExerciseTrend.counts(h).total;
   const counts=TREND_RANGES.map(x=>ExerciseTrend.counts(h,TrainingLoad.periodStart(now,x[0])).inPeriod);
-  const chips=all>1?TREND_RANGES.map((x,i)=>({v:x[0],id:e.id,label:x[1],count:counts[i],pressed:x[0]===key,spoken:x[2]+', '+counts[i]+' '+plural(counts[i],'trening','treninga','treninga')})):null;
+  const chips=all>1?TREND_RANGES.map((x,i)=>({v:x[0],id:e.id,label:x[1],count:counts[i],pressed:x[0]===key,spoken:(x[0]==='all'?x[2]:x[1]+', '+x[2].toLowerCase())+', '+counts[i]+' '+plural(counts[i],'trening','treninga','treninga')})):null;
   const from=all>1?TrainingLoad.periodStart(now,key):null;
   return '<div class="workout-trends-body xt-trends"><h1>'+esc(e.name)+'</h1>'+ExerciseTrend.card(trendModel(e,{measure,from,now,chips,period:TREND_PERIOD[key]}))+'</div>';
 }

@@ -73,7 +73,7 @@ async function run(page,context,url){
   assert.equal((await stored(page)).find(entry=>entry.historyId==='day-no-duration').secs,undefined);
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button',{name:'Zadnjih 30 dana',exact:true}).click();
+  await page.getByRole('button',{name:'1 mj., zadnjih 30 dana',exact:true}).click();
   assert.equal(await day(page,'2026-10-07').getAttribute('data-end-date'),'2026-10-10');
   await day(page,'2026-10-07').click();
   assert.deepEqual(await workouts(page).evaluateAll(rows=>rows.map(row=>row.dataset.loadWorkout)),['bin-last','bin-first']);

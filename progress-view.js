@@ -315,7 +315,8 @@
     return items.find(function(item){return item.id===vm.chartExerciseId;}) || pinned[0] || (none?null:items[0]);
   }
   function rangeTabs(period) {
-    var options = [['7d','7 dana','Zadnjih 7 dana'],['1m','1 mj.','Zadnjih 30 dana'],['3m','3 mj.','Zadnjih 90 dana'],['all','Sve','Sve vrijeme']];
+    // the name starts with what the button shows (Voice Control: "1 mj."), then says it in full
+    var options = [['7d','7 dana','Zadnjih 7 dana'],['1m','1 mj.','1 mj., zadnjih 30 dana'],['3m','3 mj.','3 mj., zadnjih 90 dana'],['all','Sve','Sve vrijeme']];
     var selected = options.some(function (option) { return option[0]===period; }) ? period : 'all';
     return '<div class="tl-range-tabs pg-range-tabs" role="group" aria-label="Razdoblje analize">' + options.map(function (option) {
       return '<button type="button" data-a="progressRange" data-v="'+option[0]+'" aria-label="'+option[2]+'" aria-pressed="'+(option[0]===selected)+'">'+option[1]+'</button>';
