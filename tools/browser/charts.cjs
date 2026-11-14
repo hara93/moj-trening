@@ -32,6 +32,8 @@ function data() {
     // back squat: an earlier training edited to "broj serija nepoznat", then a normal one; Bugarski once on one side only
     if (w === 7) items.push({ exId: 'back-squat', measure: 'sets', sets: 3, historySetsUnknown: true, sides: false, kg: 60, reps: 5, rest: 120 });
     if (w === 9) items.push(sets('back-squat', 3, { kg: 70, reps: 5 }), sets('bugarski', 3, { kg: 10, reps: 8, sides: true, sideCounts: [1, 1, 1] }));
+    // pull-ups: six trainings, one of them with +5 kg (the volume card counts kg × reps only on that one)
+    if (w >= 4) items.push(sets('pull-up', 3, { kg: w === 8 ? 5 : 0, reps: 6 + (w % 3) }));
     backup.log.push(entry('w' + w, at, items));
     backup.log.push({ historyId: 'charts-team-' + w, kind: 'team', teamType: 'training', name: 'Klupski trening', at: at + 2 * DAY, secs: 5400, srpe: 5 });
     if (w % 2) backup.log.push({ historyId: 'charts-field-' + w, kind: 'field', refId: 'intervali-15-15', name: 'Teren', at: at + 3 * DAY, secs: 1800, srpe: 7,
@@ -189,6 +191,17 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       panel = await trends(page, 'bugarski');
       assert.equal(await panel.locator('.xt-calm').innerText(), 'Za ovaj trening nije zabilježena vrijednost koja se može usporediti.');
       await closeTrends(page);
+
+      // ---- the exercise page's Opterećenje card: one training with added kg is said as one with kg, not one in the period ----
+      await act(page, 'exerciseLoad', { id: 'pull-up' });
+      const loadCard = page.locator('.view .lc').first();
+      assert.match(await loadCard.innerText(), /1 trening s teretom/);
+      assert.match(await loadCard.innerText(), /Ostali treninzi u razdoblju su bez tereta\. Graf se crta od dva treninga s teretom\./);
+      assert.doesNotMatch(await loadCard.innerText(), /1 trening u razdoblju|1 trening s vrijednošću/);
+      await loadCard.locator('[data-a="loadRange"][data-v="sve"]').click();
+      assert.match(await page.locator('.view .lc').first().innerText(), /Ostali treninzi su bez tereta\. Graf se crta od dva treninga s teretom\./);
+      assert.doesNotMatch(await page.locator('.view .lc').first().innerText(), /u razdoblju/, 'Sve has no period');
+      await act(page, 'loadRange', { v: '3' }); await act(page, 'back');
 
       // ---- Napredak: Izvedba is never empty while the kg rises (the newest deadlift is the first at 110 kg) ----
       await page.locator('.tab[data-tab="analytics"]').click();
