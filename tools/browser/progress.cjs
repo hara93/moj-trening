@@ -109,14 +109,14 @@ async function checkExercisePeriods(page) {
     const firstBar=trend.locator('.bc-bar[data-i="0"]'),caption=trend.locator('.bc-cap p');
     assert.match(await firstBar.getAttribute('aria-label'),datePattern(first));
     if(key==='7d')await firstBar.click();else{await trend.locator('.bc-bar[tabindex="0"]').focus();await page.keyboard.press('Home');}
-    assert.match(await caption.innerText(),datePattern(first),key+' caption matches the chosen bar');
-    assert.match(await caption.innerText(),new RegExp('20 kg × '+reps+'\\b'));
+    assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),datePattern(first),key+' caption matches the chosen bar');
+    assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),new RegExp('20 kg × '+reps+'\\b'));
     assert.equal(await firstBar.getAttribute('aria-current'),'true');
     if(key!=='7d')assert.equal(await firstBar.evaluate(node=>document.activeElement===node),true,'the keys move the focus with the choice');
     if(key==='all') {
       await trend.locator('.bc-bar[data-i="4"]').click();
-      assert.match(await caption.innerText(),datePattern('2026-10-06'));
-      assert.match(await caption.innerText(),/20 kg × 5\b/);
+      assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),datePattern('2026-10-06'));
+      assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),/20 kg × 5\b/);
       await main.locator('.pg-main-title').scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(artifacts,prefix+'-all-range-320.png')});
     }
@@ -190,10 +190,10 @@ async function checkExercisePeriods(page) {
     assert.match(await page.locator('#wk-vl [role="group"]').getAttribute('aria-label'),/190 kg/);
     assert.match(await page.locator('#wk-m [role="group"]').getAttribute('aria-label'),/1 km/);
     // 1.26.0: the shared bar chart: this week is chosen first; a tap on another week shows it in the caption
-    assert.match(await page.locator('#wk-vl .bc-cap p').innerText(),/190 kg/);
+    assert.match((await page.locator('#wk-vl .bc-cap p').innerText()).replace(/\u00a0/g, ' '),/190 kg/);
     await page.locator('#wk-vl .bc-bar[data-i="6"]').click();
     assert.equal(await page.locator('#wk-vl .bc-bar[aria-current="true"]').getAttribute('data-i'),'6');
-    assert.match(await page.locator('#wk-vl .bc-cap p').innerText(),/^26\. 10\. – 1\. 11\. · 150 kg$/);
+    assert.match((await page.locator('#wk-vl .bc-cap p').innerText()).replace(/\u00a0/g, ' '),/^26\. 10\. – 1\. 11\. · 150 kg$/);
     assert.equal(await page.locator('#wk-m .bc-seg.bt2').count(),1,'fast running keeps its own colour');
     const card=page.locator('.lc').filter({has:page.locator('#wk-vl')});
     await card.locator('summary').click();assert.match(await card.locator('table').innerText(),/190 kg/);
@@ -258,10 +258,10 @@ async function checkExercisePeriods(page) {
     assert.match(await page.locator('.pg-main-card .xt-hero-change').innerText(),/2\s*pon\./);
     assert.match(await page.locator('.pg-main-card .xt-hero-change').innerText(),/na 20 kg/);
     const caption=page.locator('.pg-main-card .bc-cap p');
-    assert.match(await caption.innerText(),/20 kg × 5 · RIR 2/);
+    assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),/20 kg × 5 · RIR 2/);
     await page.locator('.pg-main-card .bc-bar[aria-current="true"]').focus();
     await page.keyboard.press('ArrowLeft');
-    assert.match(await caption.innerText(),/20 kg × 3 · RIR 2/);
+    assert.match((await caption.innerText()).replace(/\u00a0/g, ' '),/20 kg × 3 · RIR 2/);
     assert.equal(await page.locator('.pg-main-card .bc-bar[data-i="0"]').evaluate(node=>node===document.activeElement),true);
     await page.setViewportSize({width:375,height:850});
     await page.screenshot({path:path.join(artifacts,prefix+'-comparable375.png')});

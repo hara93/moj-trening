@@ -37,8 +37,8 @@ test('at most 8 bars are drawn, the newest ones; the rest are counted in a note 
 test('the newest bar is chosen first: one Tab stop, aria-current, its value in the caption, the steps say where it stands',()=>{
   const html=Chart.render({bars:bars(3),title:'Kg',label:'Kg po treningu'});
   assert.equal((html.match(/tabindex="0"/g)||[]).length,1);assert.equal((html.match(/tabindex="-1"/g)||[]).length,2);
-  assert.match(html,/data-i="2" data-cap="9\. 9\. · 12 kg" tabindex="0" aria-current="true"/);
-  assert.match(html,/<p role="status" aria-live="polite">9\. 9\. · 12 kg<\/p>/);
+  assert.match(html,/data-i="2" data-cap="9\. 9\. · 12\u00a0kg" tabindex="0" aria-current="true"/);
+  assert.match(html,/<p role="status" aria-live="polite">9\. 9\. · 12\u00a0kg<\/p>/);
   assert.match(html,/aria-label="Prethodni" aria-disabled="false"/);assert.match(html,/aria-label="Sljedeći" aria-disabled="true"/);
   assert.match(html,/role="group" aria-label="Kg po treningu"/);assert.match(html,/aria-labelledby="bc-\d+"/);
   assert.match(Chart.render({bars:bars(3),selected:0}),/data-i="0"[^>]*tabindex="0" aria-current="true"/);
@@ -76,4 +76,10 @@ test('the host\'s own buttons keep their data and labels; a picture has one name
   assert.doesNotMatch(picture,/<button|role="group"/);
   const bad='<img src=x onerror=bad()>',unsafe=Chart.render({title:bad,label:bad,notes:[bad],bars:[{v:1,cap:bad,date:bad,spoken:bad,mark:bad,cells:[bad,bad]},{v:2,cap:bad,date:bad}]});
   assert.doesNotMatch(unsafe,/<img/);assert.match(unsafe,/&lt;img src=x onerror=bad\(\)&gt;/);
+});
+
+test('the caption keeps a number and its unit together (no-break space)',()=>{
+  const html=Chart.render({bars:[{v:1,cap:'21. 9. – 27. 9. · 1 km · brzo 1 km'},{v:2,cap:'28. 9. · 5,6 t · nakon 4 tj. pauze'}]});
+  assert.match(html,/data-cap="21\. 9\. – 27\. 9\. · 1\u00a0km · brzo 1\u00a0km"/);
+  assert.match(html,/<p role="status" aria-live="polite">28\. 9\. · 5,6\u00a0t · nakon 4\u00a0tj\. pauze<\/p>/);
 });

@@ -55,6 +55,8 @@
     if (!all) bars.forEach(function (b, i) { if (b.gap && !base[i] && i !== last && i + 1 !== last) { base[i] = true; if (i > 0) base[i - 1] = false; if (i < last) base[i + 1] = false; } });
     return base.map(function (on, i) { return i === sel ? 'sel' : on && (all || Math.abs(i - sel) !== 1) ? 'on' : ''; });
   }
+  // a number keeps its unit on the same line in the caption ("1 km", "5,6 t", "4 tj."): a no-break space after a digit
+  function nb(s) { return String(s == null ? '' : s).replace(/(\d) (?=[^\s\d·×–\-])/g, '$1\u00a0'); }
   function attrs(o) {
     return Object.keys(o || {}).map(function (k) { return o[k] == null || o[k] === false ? '' : ' ' + k + '="' + esc(o[k]) + '"'; }).join('');
   }
@@ -85,7 +87,7 @@
     var cols = bars.map(function (b, i) {
       var inner = '<span class="bc-col">' + (marked ? '<span class="bc-mark">' + esc(b.mark == null ? '' : b.mark) + '</span>' : '') + fill(b, ax.top, vm.fillCls) + '</span>';
       var cls = 'bc-bar' + (b.cur ? ' bc-cur' : '') + (b.cls ? ' ' + esc(b.cls) : ''), gap = b.gap ? ' data-gap="1"' : '';
-      if (mode === 'select') return '<button type="button" class="' + cls + '" data-i="' + i + '" data-cap="' + esc(b.cap || '') + '"' + gap +
+      if (mode === 'select') return '<button type="button" class="' + cls + '" data-i="' + i + '" data-cap="' + esc(nb(b.cap)) + '"' + gap +
         ' tabindex="' + (i === sel ? 0 : -1) + '"' + (i === sel ? ' aria-current="true"' : '') + ' aria-label="' + esc(b.spoken || b.cap || '') + '">' + inner + '</button>';
       if (mode === 'buttons') return '<button type="button" class="' + cls + '"' + gap + attrs(b.attrs) + '>' + inner + '</button>';
       return '<span class="' + cls + '"' + gap + '>' + inner + '</span>';
@@ -98,7 +100,7 @@
       ' data-mode="' + mode + '" data-sel="' + sel + '"' + (mode === 'static' ? ' role="img" aria-label="' + esc(vm.label || vm.title || '') + '"' : vm.title ? ' aria-labelledby="' + titleId + '"' : '') +
       (vm.height ? ' style="--bc-h:' + Math.round(vm.height) + 'px"' : '') + '>';
     var cap = mode === 'select' ? '<div class="bc-cap"><button type="button" class="bc-step" data-d="-1" aria-label="Prethodni"' + ' aria-disabled="' + (sel === 0) + '">‹</button>' +
-      '<p role="status" aria-live="polite">' + esc(bars[sel].cap || '') + '</p>' +
+      '<p role="status" aria-live="polite">' + esc(nb(bars[sel].cap)) + '</p>' +
       '<button type="button" class="bc-step" data-d="1" aria-label="Sljedeći" aria-disabled="' + (sel === n - 1) + '">›</button></div>' : '';
     var table = '';
     if (mode === 'select' && vm.table !== false) {

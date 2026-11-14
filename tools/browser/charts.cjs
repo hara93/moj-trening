@@ -126,24 +126,24 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.match(await fig.locator('.bc-note').innerText(), /^Graf: zadnjih 8 od 10 treninga; svi su u tablici\./);
       assert.equal(await panel.locator('.xt-history tbody tr').count(), 10, 'the table keeps every training');
       assert.equal(await fig.locator('.bc-bar[tabindex="0"]').count(), 1, 'the bars are one Tab stop');
-      assert.equal(await caption.innerText(), '9. 11. · 110 kg × 5 · RIR 3');
+      assert.equal((await caption.innerText()).replace(/\u00a0/g, ' '), '9. 11. · 110 kg × 5 · RIR 3');
       assert.equal(await caption.getAttribute('role'), 'status');
       // a tap
       await bars.nth(0).click();
-      assert.equal(await caption.innerText(), '21. 9. · 80 kg × 7 · RIR 3');
+      assert.equal((await caption.innerText()).replace(/\u00a0/g, ' '), '21. 9. · 80 kg × 7 · RIR 3');
       assert.equal(await bars.nth(0).getAttribute('aria-current'), 'true');
       assert.equal(await fig.locator('.bc-step').first().getAttribute('aria-disabled'), 'true');
       // ‹ ›
       await fig.locator('.bc-step').nth(1).click();
-      assert.equal(await caption.innerText(), '28. 9. · 90 kg × 5 · RIR 3');
+      assert.equal((await caption.innerText()).replace(/\u00a0/g, ' '), '28. 9. · 90 kg × 5 · RIR 3');
       await fig.locator('.bc-step').nth(0).click(); await fig.locator('.bc-step').nth(0).click({ force: true });   // aria-disabled at the first bar
       assert.equal(await fig.getAttribute('data-sel'), '0', '‹ stops at the first bar');
       // keys: End, ←, Home, →
       await bars.nth(0).focus(); await page.keyboard.press('End');
-      assert.equal(await caption.innerText(), '9. 11. · 110 kg × 5 · RIR 3');
+      assert.equal((await caption.innerText()).replace(/\u00a0/g, ' '), '9. 11. · 110 kg × 5 · RIR 3');
       assert.equal(await bars.nth(7).evaluate(node => node === document.activeElement), true);
       await page.keyboard.press('ArrowLeft');
-      assert.equal(await caption.innerText(), '2. 11. · 100 kg × 7 · RIR 3');
+      assert.equal((await caption.innerText()).replace(/\u00a0/g, ' '), '2. 11. · 100 kg × 7 · RIR 3');
       await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
       assert.equal(await fig.getAttribute('data-sel'), '1');
       assert.match(await bars.nth(1).getAttribute('aria-label'), /^28\. 9\. 2026\. · 90 kg × 5/, 'the bar says its full date');
@@ -234,7 +234,7 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       await page.locator('[data-a="progressRange"][data-v="1m"]').click();
       assert.equal(await main.locator('.xt .bc-bar').count(), 4, 'a month of rising kg still draws every training');
       await main.locator('.xt .bc-bar').nth(1).click();
-      assert.equal(await main.locator('.bc-cap p').innerText(), '26. 10. · 100 kg × 6 · RIR 3');
+      assert.equal((await main.locator('.bc-cap p').innerText()).replace(/\u00a0/g, ' '), '26. 10. · 100 kg × 6 · RIR 3');
       assert.deepEqual(await smallWords(page, '.pg-main-card .xt'), [], 'Napredak Izvedba words are at least 13 px');
       await noOverflow(page, 'napredak ' + tag);
       await page.screenshot({ path: path.join(artifacts, 'charts-' + tag + '-napredak.png') });
@@ -293,8 +293,9 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.deepEqual(await smallWords(page, '#progress-info #pg-load .bc'), [], 'Tjedno opterećenje words are at least 13 px');
       assert.ok(await metres.locator('.bc-seg.bt1').count() && await metres.locator('.bc-seg.bt2').count(), 'metres keep their mint/amber split');
       assert.deepEqual([await vl.locator('.bc-grid i').innerText(), await metres.locator('.bc-grid i').innerText()], ['kg', 'm'], 'the axes say their unit');
+      assert.match(await metres.locator('.bc-cap p').textContent(), /\d\u00a0k?m · brzo [\d,.]+\u00a0k?m/, 'a number keeps its unit on the same line');
       await vl.locator('.bc-bar').nth(5).click();
-      assert.match(await vl.locator('.bc-cap p').innerText(), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
+      assert.match((await vl.locator('.bc-cap p').innerText()).replace(/\u00a0/g, ' '), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
       await page.keyboard.press('Escape');
       assert.deepEqual(errors, []);
       checks[tag] = { trendovi: ['deadlift', 'farmers-walk', 'db-row', 'push-up', 'plank', 'bench-press', 'hip-thrust', 'back-squat', 'bugarski'], napredakBars: 8, loadBins: n };
@@ -320,7 +321,7 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
         const r = document.createRange(); r.selectNodeContents(s); const b = r.getBoundingClientRect(); return { t: s.textContent, l: b.left, r: b.right }; }));
       assert.ok(boxes.every(b => !/2026/.test(b.t)), 'bar labels have no year: ' + boxes.map(b => b.t).join(' | '));
       for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i].l >= boxes[i - 1].r, 'labels do not touch: ' + boxes[i - 1].t + ' / ' + boxes[i].t);
-      assert.match(await fig.locator('.bc-cap p').innerText(), /^9\. 11\. 2026\. · /, 'the caption keeps the year');
+      assert.match((await fig.locator('.bc-cap p').innerText()).replace(/\u00a0/g, ' '), /^9\. 11\. 2026\. · /, 'the caption keeps the year');
       assert.deepEqual(errors, []);
       checks.january = boxes.length;
       await context.close();

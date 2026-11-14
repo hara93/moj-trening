@@ -178,7 +178,7 @@ async function mixedCharts(p,ctx,pr){
   await p.locator('[data-a="progressDetail"][data-topic="suggestions"]').click();
   if(!await p.locator('#pg-load').evaluate(node=>node.open))await p.locator('#pg-load > summary').click();
   const chart=p.locator('#wk-vl [role="group"]');assert.match(await chart.getAttribute('aria-label'),/190 kg/);
-  await p.locator('#wk-vl .bc-bar[data-i="6"]').click();await p.locator('#wk-vl .bc-bar[data-i="7"]').click();assert.equal(await p.locator('#wk-vl .bc-bar[aria-current="true"]').getAttribute('data-i'),'7');assert.match(await p.locator('#wk-vl .bc-cap p').innerText(),/190 kg$/);
+  await p.locator('#wk-vl .bc-bar[data-i="6"]').click();await p.locator('#wk-vl .bc-bar[data-i="7"]').click();assert.equal(await p.locator('#wk-vl .bc-bar[aria-current="true"]').getAttribute('data-i'),'7');assert.match((await p.locator('#wk-vl .bc-cap p').innerText()).replace(/\u00a0/g, ' '),/190 kg$/);
   const kgCard=p.locator('.lc').filter({has:p.locator('#wk-vl')});await kgCard.locator('summary').click();assert.match(await kgCard.locator('table').innerText(),/190 kg/);
   await home(p);await p.getByRole('button',{name:'Moj pregled',exact:true}).click();await A(p,'historyList').click();await by(p,'historyOpen','mix01').click();
   const detail=await p.locator('.history').innerText();assert.match(detail,/1\t5\t20/);assert.match(detail,/2\t3\t30/);
