@@ -26,7 +26,7 @@ button.bc-bar{cursor:pointer}
 .bc-bar[data-gap]::before{content:"";position:absolute;left:-3px;bottom:-2px;width:6px;height:5px;background:var(--bc-ring-gap)}
 .bc-bar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .bc-avg{position:absolute;left:0;right:40px;height:0;border-top:1px dashed rgba(228,214,56,.8);pointer-events:none}
-.bc-avg b{position:absolute;left:2px;bottom:3px;font-size:11px;line-height:14px;font-weight:500;color:var(--text);text-shadow:0 0 3px var(--bc-ring-gap),0 0 3px var(--bc-ring-gap)}
+.bc-avg b{position:absolute;left:2px;bottom:3px;font-size:13px;line-height:16px;font-weight:500;color:var(--text);text-shadow:0 0 3px var(--bc-ring-gap),0 0 3px var(--bc-ring-gap)}
 .bc-dates{display:flex;margin:7px 40px 0 0}
 .bc-dates span{flex:1;min-width:0;text-align:center;font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums;visibility:hidden}
 .bc-dates span.on{visibility:visible}

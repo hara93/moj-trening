@@ -1,6 +1,7 @@
 /* BarChart (1.26.0): the one chart of the app for values over time. Rounded bars in the app's blue gradient (the Moj pregled
    day bars) stand on a flat solid baseline, with a light dashed grid and round axis values on the right. Date labels are
-   counted back from the last bar. At most MAX bars are drawn; the rest stay in the table.
+   counted back from the last bar. At most MAX bars are drawn; the rest stay in the table. An average line (with its label)
+   is drawn over the bars, so a tall bar never hides its value.
    Three modes:
    - 'select' (default): every bar is a button and the bars are one Tab stop (←/→, Home/End). A tap, ‹ › or a key chooses a
      bar and the caption under the chart says its value and date (role="status"). A visually hidden table holds every value.
@@ -103,8 +104,8 @@
         all.slice().reverse().map(function (b) { var c = Array.isArray(b.cells) ? b.cells : [b.date || '', b.cap || '']; return '<tr><th scope="row">' + esc(c[0]) + '</th>' + c.slice(1).map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     return head + (vm.title ? '<p class="bc-title" id="' + titleId + '">' + esc(vm.title) + '</p>' : '') +
-      '<div class="bc-plot"><div class="bc-grid" aria-hidden="true">' + grid + '</div>' + avg +
-      '<div class="bc-bars' + (vm.barsCls ? ' ' + esc(vm.barsCls) : '') + '"' + group + '>' + cols + '</div></div>' +
+      '<div class="bc-plot"><div class="bc-grid" aria-hidden="true">' + grid + '</div>' +
+      '<div class="bc-bars' + (vm.barsCls ? ' ' + esc(vm.barsCls) : '') + '"' + group + '>' + cols + '</div>' + avg + '</div>' +
       '<div class="bc-dates" aria-hidden="true">' + dates + '</div>' + cap +
       (notes.length ? '<p class="bc-note">' + esc(notes.join(' ')) + '</p>' : '') + table + '</figure>';
   }

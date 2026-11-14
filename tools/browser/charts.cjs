@@ -265,6 +265,13 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       const vl = page.locator('#progress-info #wk-vl'), metres = page.locator('#progress-info #wk-m');
       assert.equal(await vl.locator('.bc-bar').count(), 8);
       assert.equal(await vl.locator('.bc-avg').count(), 1, 'the 4-week average line stays');
+      // its label is painted over the bars (hit-tested with pointer events on for the probe) and is a 13 px word
+      for (const chart of [vl, metres]) {
+        await chart.locator('.bc-avg').scrollIntoViewIfNeeded();
+        assert.equal(await chart.locator('.bc-avg b').evaluate(b => { const avg = b.parentNode; avg.style.pointerEvents = 'auto'; const r = b.getBoundingClientRect();
+          const hits = [.2, .5, .8].map(f => { const e = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2); return e ? (avg.contains(e) ? 'ok' : String(e.className)) : 'none'; }); avg.style.pointerEvents = ''; return hits.join(','); }), 'ok,ok,ok', 'the average label is on top');
+      }
+      assert.deepEqual(await smallWords(page, '#progress-info #pg-load .bc'), [], 'Tjedno opterećenje words are at least 13 px');
       assert.ok(await metres.locator('.bc-seg.bt1').count() && await metres.locator('.bc-seg.bt2').count(), 'metres keep their mint/amber split');
       await vl.locator('.bc-bar').nth(5).click();
       assert.match(await vl.locator('.bc-cap p').innerText(), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
