@@ -83,7 +83,9 @@ async function choose(page, n) {
     await options.first().click();
     assert.equal(await chart.locator('h2').innerText(), 'Šesto praćenje Đ');
     assert.equal(await period('7d').getAttribute('aria-pressed'), 'true');
-    assert.equal(await chart.locator('svg.pg-main-line').count(), 0, 'empty range does not fabricate a trend');
+    assert.equal(await chart.locator('.xt .bc').count(), 0, 'empty range does not fabricate a trend');
+    assert.equal(await chart.locator('.xt-hero-change').count(), 0, 'and no change');
+    assert.match(await chart.locator('.xt-calm').innerText(), /^U odabranom razdoblju nema treninga s ovom vježbom/);
     assert.equal(await chart.locator('[data-a="progressMetric"][data-v="performance"]').getAttribute('aria-pressed'), 'true');
 
     await pin.click();

@@ -7,7 +7,7 @@ const path = require('node:path');
 const View = require('../progress-view.js');
 
 test('the compact view retains existing chart controls, actions, values and exercise deep links', () => {
-  const chart = '<svg id="wk-vl" role="img" aria-label="190 kg"><rect data-a="ltip" data-i="7"/></svg>' +
+  const chart = '<figure class="bc" id="wk-vl" data-mode="select"><div class="bc-bars" role="group" aria-label="190 kg"><button type="button" class="bc-bar" data-i="7"></button></div></figure>' +
     '<details class="ltab"><summary>Tablica</summary><table><tr><td>190 kg</td></tr></table></details>';
   const suggestion = '<button data-a="sugUp" data-p="p" data-j="1">Prihvati 30 kg</button>';
   const html = View.render({
