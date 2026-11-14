@@ -1,6 +1,8 @@
 /* 1.26.0: the one bar chart (bar-chart.js) and the exercise trend card (exercise-trend.js). App colours only: the Moj pregled
    day-bar blue (#92B8FC → #477CD5), --accent-text for a rise, the existing "down" amber #FFC27A, and Tjedno opterećenje's own
-   mint/amber split. Figtree numerals. Words ≥ 13 px; only axis, date and bar numerals are 11 px (the 1.24.1 rule). */
+   mint/amber split. Figtree numerals. Words ≥ 13 px; only axis and date numerals are 11 px (the 1.24.1 rule).
+   The value over a bar is 13 px (Ritam aktivnosti); Napor treninga's per-bin values stay 11 px as before 1.26.0, so four
+   digits and a * fit a 39 px bin. */
 .bc{--bc-top:#92B8FC;--bc-bottom:#477CD5;--bc-ring-gap:var(--surface);--bc-cap:var(--surface-2);--bc-h:150px;margin:14px 0 0;min-width:0;font-family:var(--font);color:var(--text)}
 .bc *{box-sizing:border-box}
 .bc-sr,.xt-sr{position:absolute!important;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
@@ -16,7 +18,7 @@
 .bc-bar{position:relative;flex:1;min-width:0;height:100%;display:block;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button.bc-bar{cursor:pointer}
 .bc-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-.bc-mark{flex:none;margin-bottom:4px;font-size:11px;line-height:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bc-mark{flex:none;margin-bottom:4px;font-size:13px;line-height:16px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bc-fill{display:flex;flex-direction:column-reverse;gap:2px;flex:none;width:min(36px,72%);border-radius:7px 7px 2px 2px;overflow:hidden;background:linear-gradient(180deg,var(--bc-top),var(--bc-bottom))}
 .bc-stack{background:none}
 .bc-seg{display:block;min-height:0;background:linear-gradient(180deg,var(--bc-top),var(--bc-bottom))}
@@ -44,6 +46,7 @@ button.bc-bar{cursor:pointer}
 .bc-note{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--text-2)}
 /* surfaces: the ring gap and the caption follow the card the chart sits on */
 .workout-trends-body .bc,.pg-activity-chart{--bc-ring-gap:var(--bg);--bc-cap:rgba(255,255,255,.045)}
+.tl-days .bc-mark{font-size:11px;line-height:14px}
 .pg-activity .bc,.tl-card .bc,.pg-main-card .bc,.lc .bc{--bc-ring-gap:var(--surface);--bc-cap:var(--surface-2)}
 .lc .bc{margin-top:12px}
 

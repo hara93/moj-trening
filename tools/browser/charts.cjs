@@ -268,6 +268,7 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(await activity.getAttribute('role'), 'img');
       assert.equal(await activity.locator('.bc-bar').count(), 8);
       assert.equal(await activity.locator('button').count(), 0);
+      assert.deepEqual([...new Set(await activity.locator('.bc-mark').evaluateAll(marks => marks.map(m => getComputedStyle(m).fontSize)))], ['13px'], 'the weekly counts are 13 px');
       assert.match(await activity.getAttribute('aria-label'), /^Broj spremljenih treninga po tjednima:/);
       assert.ok(await page.locator('#progress-info .pg-activity-table').count(), 'the numbers stay in the table');
       const kDates = await dateLabels(activity);
