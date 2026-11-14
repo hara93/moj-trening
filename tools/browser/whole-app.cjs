@@ -189,7 +189,7 @@ async function mixedCharts(p,ctx,pr){
   await home(p);await p.getByRole('button',{name:'Moj pregled',exact:true}).click();await A(p,'dashboardProgress').click();
   await p.locator('[data-a="progressDetail"][data-topic="suggestions"]').click();
   if(!await p.locator('#wk-vl').isVisible())await p.locator('#wk-vl').locator('xpath=ancestor::details[1]/summary').click();
-  const mixedText=await p.locator('.view:not([inert])').innerText();const chartLabel=await p.locator('#wk-vl').getAttribute('aria-label');
+  const mixedText=await p.locator('.view:not([inert])').innerText();const chartLabel=await p.locator('#wk-vl [role="group"]').getAttribute('aria-label');
   assert.match(mixedText,/Za dio treninga nedostaju podaci. Zbrojevi prikazuju samo poznati rad/);
   record('mixed-weights-and-unknown',{originalVolume:190,originalMeaning:'5×20 + 3×30; independent trial excluded',unrecordedSet2kg:chartLabel,partialNotice:/nepotpun|dijelom|djelomič|dio .*nije|nedosta|poznati podaci/i.test(mixedText)});
   await offlineReady(p,'before outage');

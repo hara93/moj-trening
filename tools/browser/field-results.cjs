@@ -89,7 +89,7 @@ function seed(){
       await home(page);await page.getByRole('button',{name:'Moj pregled',exact:true}).click();await A(page,'dashboardProgress').click();
       await page.locator('[data-a="progressDetail"][data-topic="suggestions"]').click();
       const panel=page.locator('#pg-load');if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();
-      assert.match(await page.locator('#wk-m').getAttribute('aria-label'),/1,7 km|1\.700 m/);
+      assert.match(await page.locator('#wk-m [role="group"]').getAttribute('aria-label'),/1,7 km|1\.700 m/);   // 1.26.0: the bars' group carries the summary
       assert.match(await panel.innerText(),/Raspodjela brzog trčanja nije potpuno zabilježena/);
       assert.doesNotMatch(await panel.innerText(),/Ostali metri/);
       const table=panel.locator('.ltab');await table.locator('summary').click();
