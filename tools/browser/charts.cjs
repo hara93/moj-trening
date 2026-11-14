@@ -74,6 +74,16 @@ async function noOverflow(page, label) {
   assert.ok(o.doc <= o.vw, label + ': no horizontal page scroll (' + o.doc + ' > ' + o.vw + ')');
   assert.deepEqual(o.wide, [], label + ': nothing sticks out');
 }
+// the visible date labels under a chart, as text boxes (left/right of the text itself)
+async function dateLabels(fig) {
+  return fig.locator('.bc-dates span').evaluateAll(spans => spans.map(s => {
+    const r = document.createRange(); r.selectNodeContents(s); const b = r.getBoundingClientRect();
+    return { t: s.textContent, on: getComputedStyle(s).visibility === 'visible', l: b.left, r: b.right }; }));
+}
+function apart(boxes, label) {
+  const on = boxes.filter(b => b.on);
+  for (let i = 1; i < on.length; i++) assert.ok(on[i].l >= on[i - 1].r, label + ': labels do not touch: ' + on[i - 1].t + ' / ' + on[i].t);
+}
 async function trends(page, id) {
   await act(page, 'tab', { tab: 'library' }); await act(page, 'openEx', { id });
   await page.locator('.workout-exercise-page [data-a="workoutTrends"]').first().click();
@@ -243,6 +253,10 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.ok(await page.locator('[data-load-day-detail="' + date + '"]').isVisible(), 'the day details open');
       await page.keyboard.press('Escape');
       assert.deepEqual(await smallWords(page, '.tl-days'), []);
+      // every bin keeps its date label, "d. m." like the other charts, and no two touch
+      const gDates = await dateLabels(load);
+      assert.ok(gDates.every(b => /^\d{1,2}\. \d{1,2}\.$/.test(b.t)) && gDates.filter(b => b.on).length >= Math.ceil(gDates.length / 2), 'Napor treninga labels: ' + gDates.map(b => b.t + (b.on ? '' : ' (skriveno)')).join(' | '));
+      apart(gDates, 'napor ' + tag);
       // its notes are quiet 13 px notes, not headings
       const tlNote = page.locator('.tl-chart-note').first();
       assert.ok(await tlNote.count(), 'a bin note shows for Sve');
@@ -256,6 +270,10 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(await activity.locator('button').count(), 0);
       assert.match(await activity.getAttribute('aria-label'), /^Broj spremljenih treninga po tjednima:/);
       assert.ok(await page.locator('#progress-info .pg-activity-table').count(), 'the numbers stay in the table');
+      const kDates = await dateLabels(activity);
+      assert.ok(kDates.length === 8 && kDates.every(b => /^\d{1,2}\. \d{1,2}\.$/.test(b.t)), 'Ritam aktivnosti week dates are "d. m.": ' + kDates.map(b => b.t).join(' | '));
+      assert.ok(kDates.filter(b => b.on).length >= 4, 'Ritam aktivnosti shows at least every other week date');
+      apart(kDates, 'ritam ' + tag);
       await page.keyboard.press('Escape');
 
       // ---- Tjedno opterećenje: mint/amber split, the 4-week average line, a tap shows the week ----

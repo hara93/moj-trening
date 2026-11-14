@@ -48,6 +48,10 @@ test('date labels are counted back from the last bar; the chosen one always show
   assert.deepEqual(Chart.dateStates(bars(5),4),['on','on','on','on','sel']);
   assert.deepEqual(Chart.dateStates(bars(8),7),['','on','','on','','on','','sel']);
   assert.deepEqual(Chart.dateStates(bars(8),4),['','on','','','sel','','','on']);
+  // charts without a caption ('buttons', 'static') show every label
+  assert.deepEqual(Chart.dateStates(bars(8),7,true),['on alt','on','on alt','on','on alt','on','on alt','sel'],'the in-between ones show when the row is wide enough');
+  assert.match(Chart.render({mode:'static',bars:Array.from({length:8},(_,i)=>({v:i+1,date:i+'. 1.'}))}),/<div class="bc-dates n8" aria-hidden="true">/);
+  assert.match(Chart.render({bars:Array.from({length:8},(_,i)=>({v:i+1,date:i+'. 1.'}))}),/<div class="bc-dates" aria-hidden="true">/,'select mode has a caption and keeps every other label');
   const gap=bars(8);gap[2].gap=true;
   assert.equal(Chart.dateStates(gap,7)[2],'on','the bar after a break gets its date');
 });

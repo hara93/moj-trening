@@ -52,7 +52,8 @@
     var bars=days.map(function(day,i){
       var known=day.rated>0&&finite(day.knownAU),span=dateSpan(day.from,day.to,year);
       var display=day.missingAU?(day.rated?number(day.knownAU,0)+'*':'?'):day.sessions?number(day.knownAU,0):'·';
-      var tick=binDays>=28?new Date(day.from).toLocaleDateString('hr-HR',{month:'numeric',year:'2-digit'}):date(day.from);
+      // the label under the bar: "d. m." like the other charts (every one shows; the bar's name has the full span)
+      var from=new Date(day.from),tick=binDays>=28?(from.getMonth()+1)+'. '+String(from.getFullYear()).slice(2)+'.':from.getDate()+'. '+(from.getMonth()+1)+'.';
       var attrs={'data-a':'trainingLoadDetail','data-topic':'day','data-date':day.date,'data-end-date':day.endDate||day.date,
         'data-load-day':day.date,'data-total-au':value(day.totalAU),'data-known-au':value(day.knownAU),
         'aria-label':span+': '+(day.sessions?day.rated?spoken(day.knownAU)+' poznato':'napor nije poznat':'nema zapisa')+'. Prikaži detalje'};

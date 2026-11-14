@@ -163,7 +163,7 @@
     // 1.26.0: the shared bar chart (a picture: the count stands over every week; the current week is ringed)
     var chart = BarChart.render({ mode: 'static', cls: 'pg-activity-chart', fillCls: 'pg-activity-bar', height: 104, ints: true,
       label: 'Broj spremljenih treninga po tjednima: ' + weeks.map(function (week) { return weekDate(week.start) + ' ' + week.count; }).join('; ') + '. Zadnji tjedan još traje. Iste vrijednosti su u tablici.',
-      bars: weeks.map(function (week, index) { return { v: week.count, mark: amount(week.count), date: weekDate(week.start), cur: index === weeks.length - 1 }; }) });
+      bars: weeks.map(function (week, index) { var d = new Date(week.start); return { v: week.count, mark: amount(week.count), date: d.getDate() + '. ' + (d.getMonth() + 1) + '.', cur: index === weeks.length - 1 }; }) });
     function knownAu(week) {
       var hasKnown = finite(week.au) && week.au >= 0 && !(week.count > 0 && week.unrated >= week.count);
       var known = hasKnown ? amount(week.au) : '—';

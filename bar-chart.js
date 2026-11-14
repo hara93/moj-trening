@@ -46,11 +46,14 @@
     return { shown: list.slice(-max), hidden: Math.max(0, list.length - max), total: list.length };
   }
   // which date labels show: up to 6 bars every one; above that every other one counted back from the last, the bar after a
-  // break, and always the chosen bar (its neighbours step aside so two labels never touch)
-  function dateStates(bars, sel) {
-    var n = bars.length, last = n - 1, base = bars.map(function (b, i) { return n <= 6 || (last - i) % 2 === 0; });
-    if (n > 6) bars.forEach(function (b, i) { if (b.gap && !base[i] && i !== last && i + 1 !== last) { base[i] = true; if (i > 0) base[i - 1] = false; if (i < last) base[i + 1] = false; } });
-    return base.map(function (on, i) { return i === sel ? 'sel' : on && !(n > 6 && Math.abs(i - sel) === 1) ? 'on' : ''; });
+  // break, and always the chosen bar (its neighbours step aside so two labels never touch). every: the charts without a
+  // caption ('buttons', 'static'), where the label is the only date you see: above 6 bars the in-between labels are 'on alt'
+  // and charts.css shows them once the row is wide enough for all (a container query; without one they stay hidden)
+  function dateStates(bars, sel, every) {
+    var n = bars.length, last = n - 1, all = n <= 6, base = bars.map(function (b, i) { return all || (last - i) % 2 === 0; });
+    if (every && !all) return base.map(function (on, i) { return i === sel ? 'sel' : on ? 'on' : 'on alt'; });
+    if (!all) bars.forEach(function (b, i) { if (b.gap && !base[i] && i !== last && i + 1 !== last) { base[i] = true; if (i > 0) base[i - 1] = false; if (i < last) base[i + 1] = false; } });
+    return base.map(function (on, i) { return i === sel ? 'sel' : on && (all || Math.abs(i - sel) !== 1) ? 'on' : ''; });
   }
   function attrs(o) {
     return Object.keys(o || {}).map(function (k) { return o[k] == null || o[k] === false ? '' : ' ' + k + '="' + esc(o[k]) + '"'; }).join('');
@@ -75,7 +78,7 @@
     var vals = bars.map(total), max = Math.max.apply(null, vals.concat(vm.avg && vm.avg.v > 0 ? [vm.avg.v] : []));
     var ints = vm.ints != null ? !!vm.ints : vals.every(function (v) { return v % 1 === 0; });
     var ax = axis(max, ints), sel = finite(vm.selected) ? Math.max(0, Math.min(n - 1, vm.selected - w.hidden)) : n - 1;
-    var titleId = 'bc-' + (++uid), st = dateStates(bars, sel), marked = bars.some(function (b) { return b.mark != null && b.mark !== ''; });
+    var titleId = 'bc-' + (++uid), st = dateStates(bars, sel, mode !== 'select'), marked = bars.some(function (b) { return b.mark != null && b.mark !== ''; });
     var grid = ax.ticks.map(function (t) { return '<span style="bottom:' + (t / ax.top * 100).toFixed(2) + '%"><b>' + esc(num(t)) + '</b></span>'; }).join('') +
       (vm.unit ? '<i>' + esc(vm.unit) + '</i>' : '');
     var avg = vm.avg && vm.avg.v > 0 ? '<div class="bc-avg" style="bottom:' + (vm.avg.v / ax.top * 100).toFixed(2) + '%" aria-hidden="true">' + (vm.avg.text ? '<b>' + esc(vm.avg.text) + '</b>' : '') + '</div>' : '';
@@ -106,7 +109,7 @@
     return head + (vm.title ? '<p class="bc-title" id="' + titleId + '">' + esc(vm.title) + '</p>' : '') +
       '<div class="bc-plot"><div class="bc-grid" aria-hidden="true">' + grid + '</div>' +
       '<div class="bc-bars' + (vm.barsCls ? ' ' + esc(vm.barsCls) : '') + '"' + group + '>' + cols + '</div>' + avg + '</div>' +
-      '<div class="bc-dates" aria-hidden="true">' + dates + '</div>' + cap +
+      '<div class="bc-dates' + (mode !== 'select' && n > 6 ? ' n' + n : '') + '" aria-hidden="true">' + dates + '</div>' + cap +
       (notes.length ? '<p class="bc-note">' + esc(notes.join(' ')) + '</p>' : '') + table + '</figure>';
   }
   // a tap, ‹ › or a key: only the choice, the date labels and the caption change (no redraw of the screen)

@@ -31,6 +31,11 @@ button.bc-bar{cursor:pointer}
 .bc-dates span{flex:1;min-width:0;text-align:center;font-size:11px;line-height:14px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums;visibility:hidden}
 .bc-dates span.on{visibility:visible}
 .bc-dates span.sel{visibility:visible;color:var(--text);font-weight:600}
+/* charts without a caption show all 7 or 8 date labels when the row has 38 px per label ("28. 10." is 35 px at 11 px) */
+.bc-dates.n7,.bc-dates.n8{container-type:inline-size}
+.bc-dates span.on.alt{visibility:hidden}
+@container (min-width:266px){.bc-dates.n7 span.on.alt{visibility:visible}}
+@container (min-width:304px){.bc-dates.n8 span.on.alt{visibility:visible}}
 .bc-cap{display:flex;align-items:center;gap:2px;margin:10px 0 0;border-radius:14px;background:var(--bc-cap)}
 .bc-cap p{flex:1;min-width:0;margin:0;text-align:center;font-size:13px;font-weight:550;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .bc-step{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation}
