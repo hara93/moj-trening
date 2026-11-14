@@ -230,6 +230,12 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(await main.locator('.pg-main-empty').count(), 0);
       assert.match(await main.locator('.xt-hero-change').innerText(), /30\s*kg/);
       assert.equal(await main.locator('.xt-tiles > div').count(), 2, 'one row of tiles in Napredak');
+      // a pinned exercise shows the same change as its trend card (never a second, different "change")
+      await main.locator('[data-a="progressPin"]').click();
+      const pinText = await main.locator('.pg-pinned button[data-id="deadlift"] small').textContent();
+      const cardChange = await main.locator('.xt-hero-change .xt-change').textContent();
+      assert.equal(pinText, cardChange + ' (porast)', 'pin and card agree: ' + pinText + ' / ' + cardChange);
+      await main.locator('[data-a="progressPin"]').click();
       assert.equal(await main.locator('.pg-metric-tabs button').first().evaluate(node => node.getBoundingClientRect().height >= 44), true);
       await page.locator('[data-a="progressRange"][data-v="1m"]').click();
       assert.equal(await main.locator('.xt .bc-bar').count(), 4, 'a month of rising kg still draws every training');

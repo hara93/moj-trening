@@ -416,10 +416,10 @@
       '<button type="button" class="pg-choose" data-a="progressDetail" data-topic="choose" aria-label="Odaberi vježbu za graf" aria-haspopup="dialog">'+pickerSearchIcon+'</button></div></div>';
     if(pinned.length)content+='<div class="pg-pinned"><span id="pg-pinned-title">Praćene vježbe</span><div role="group" aria-labelledby="pg-pinned-title">'+pinned.map(function(item){
       var trend=(Array.isArray(vm.chartPinnedTrends)?vm.chartPinnedTrends:[]).find(function(entry){return entry && entry.id===item.id;});
-      var readout='';
-      if(trend && finite(trend.current) && finite(trend.delta) && ['pon.','s'].includes(trend.unit)){
-        var delta=trend.delta;
-        readout='<small>'+amount(trend.current)+' '+esc(trend.unit)+' <span'+(delta>0?' class="pg-pin-up"':delta<0?' class="pg-pin-down"':'')+' title="Promjena od prethodne usporedive serije">· '+(delta>0?'+':delta<0?'−':'')+amount(Math.abs(delta))+'</span></small>';
+      // the change its trend card shows (1.26.0): the arrow and the amount, read out as "porast" / "pad" / "isto"
+      var readout='',change=trend&&trend.change;
+      if(change && finite(change.dir) && change.text){
+        readout='<small><span'+(change.dir>0?' class="pg-pin-up"':change.dir<0?' class="pg-pin-down"':'')+'><span aria-hidden="true">'+(change.dir>0?'↑':change.dir<0?'↓':'=')+'</span>'+esc(change.text)+'<span class="xt-sr"> '+esc(change.spoken||'')+'</span></span></small>';
       }
       return '<button type="button" data-a="progressExercise" data-id="'+esc(item.id)+'" aria-pressed="'+(item.id===id)+'"><span>'+esc(item.name)+'</span>'+readout+'</button>';
     }).join('')+'</div></div>';

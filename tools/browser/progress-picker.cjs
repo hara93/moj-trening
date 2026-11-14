@@ -91,7 +91,9 @@ async function choose(page, n) {
     assert.equal(await pins.count(), 1);
     assert.equal(await pins.first().locator('small').count(), 0, 'empty range shows no pinned value');
     await period('all').click();
-    assert.match(await pins.first().innerText(), /8 pon\.\s*·\s*\+2/);
+    // the pin says the change its trend card says (1.26.0)
+    assert.match(await pins.first().locator('small').textContent(), /^↑2 pon\. \(porast\)$/);
+    assert.equal((await chart.locator('.xt-hero-change .xt-change').textContent()) + ' (porast)', await pins.first().locator('small').textContent());
     for (const n of [1, 2]) {
       await choose(page, n);
       await pin.click();

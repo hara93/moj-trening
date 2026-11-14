@@ -6068,10 +6068,11 @@ VIEWS.progress = function(t=top()){
   const chartExercises = candidates.map(id=>({id,name:S.ex[id].name,alt:S.ex[id].alt}));
   const chartPinnedIds = S.settings.progressPinnedIds.filter(id=>candidates.includes(id));
   const chartPeriod = S.settings.analysisPeriod, from = TrainingLoad.periodStart(now,chartPeriod);
-  const trend = (id,since) => ProgressModel.exerciseTrend({...insightInput,from:since,exerciseId:id});
   // "with data": recorded in the chosen period
   const chartExerciseId = candidates.includes(t.chartExerciseId) ? t.chartExerciseId : chartPinnedIds[0] || defaultChartExercise(candidates,id=>from===null||(hist[id]||[]).some(x=>x.at>=from));
-  const chartPinnedTrends = chartPinnedIds.map(id=>trend(id,from)).filter(Boolean);
+  // 1.26.0: a pinned exercise shows the change its trend card shows (the latest comparable training against the first one in
+  // the period), so the pin and the card under it never disagree
+  const chartPinnedTrends = chartPinnedIds.map(id=>{ const c=trendModel(S.ex[id],{from,now,compact:true,period:TREND_PERIOD[chartPeriod]}).change; return c?{id,change:{dir:c.dir,text:c.text,spoken:c.spoken}}:null; }).filter(Boolean);
   // 1.26.0: Izvedba is the exercise trend card (the best set per training), so it is never empty when the weight rises
   const chartEx = chartExerciseId && S.ex[chartExerciseId];
   const chartTrendHtml = chartEx ? ExerciseTrend.card(trendModel(chartEx,{from,now,compact:true,period:TREND_PERIOD[chartPeriod]})) : '';
