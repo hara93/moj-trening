@@ -36,6 +36,7 @@
     {"name": "superset-parts", "title": "Dijelovi treninga i supersetovi"},
     {"name": "tap-redraw", "title": "Dodir tijekom odbrojavanja"},
     {"name": "workout-options", "title": "Opcije treninga"},
-    {"name": "breathing", "title": "Disanje"}
+    {"name": "breathing", "title": "Disanje"},
+    {"name": "charts", "title": "Jedan stil grafova"}
   ]
 }

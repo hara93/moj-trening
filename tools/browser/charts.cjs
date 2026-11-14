@@ -1,0 +1,246 @@
+'use strict';
+// 1.26.0: one chart style. Trendovi for several exercise types, the bar choice by tap, ‹ › and keys with its caption,
+// Napredak → Izvedba never empty while the kg rises, Napor treninga / Ritam aktivnosti / Tjedno opterećenje still with their
+// buttons and details, no horizontal overflow at 375 and 393 (34 px bottom safe area) and words of at least 13 px.
+// Synthetic data only.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { engine, fixture, launch, serve, artifacts } = require('./runtime.cjs');
+
+const fixed = new Date('2026-11-14T18:30:00+01:00');
+const DAY = 864e5, monday = new Date('2026-09-07T08:00:00+02:00').getTime();
+const A = (page, name) => page.locator('[data-a="' + name + '"]');
+const kgUp = [80, 80, 80, 90, 90, 90, 100, 100, 100, 110], repsUp = [5, 6, 7, 5, 6, 7, 5, 6, 7, 5];
+
+function data() {
+  const backup = fixture();
+  backup.settings.sound = false; backup.settings.planDates = {}; backup.settings.analysisPeriod = 'all';
+  for (const entry of [...Object.values(backup.protocols), ...Object.values(backup.field)]) entry.days = [];
+  const sets = (exId, n, extra) => ({ exId, measure: 'sets', sets: n, setsDone: n, done: true, sides: false, rest: 90, ...extra });
+  const entry = (id, at, items, extra) => ({ historyId: 'charts-' + id, kind: 'protocol', refId: 'charts', name: 'Sintetički trening', at, secs: 3000, srpe: 6, items, ...extra });
+  backup.log = [];
+  for (let w = 0; w < 10; w++) {
+    const at = monday + w * 7 * DAY;
+    const items = [sets('deadlift', 3, { kg: kgUp[w], reps: repsUp[w], rirList: [3, 2, 1] }),
+      sets('db-row', 3, { kg: 20, reps: 8 + Math.floor(w / 2), sides: true }),
+      { exId: 'farmers-walk', measure: 'time', sets: 2, setsDone: 2, done: true, sides: false, kg: 20, sec: 40 + 2 * w, reps: 10, rest: 60 }];
+    if (w >= 7) items.push(sets('push-up', 3, { kg: 0, reps: 12 + w }), { exId: 'plank', measure: 'time', sets: 2, setsDone: 2, done: true, sides: false, kg: 0, sec: 30 + 5 * w, reps: 1, rest: 45 });
+    // bench press: once at the start and twice in the last training (the same exercise twice is one training)
+    if (w === 0) items.push(sets('bench-press', 3, { kg: 50, reps: 5 }));
+    if (w === 9) items.push(sets('bench-press', 3, { kg: 60, reps: 5 }), sets('bench-press', 2, { kg: 40, reps: 10 }));
+    if (w === 8) items.push(sets('hip-thrust', 3, { kg: 70, reps: 8 }));
+    backup.log.push(entry('w' + w, at, items));
+    backup.log.push({ historyId: 'charts-team-' + w, kind: 'team', teamType: 'training', name: 'Klupski trening', at: at + 2 * DAY, secs: 5400, srpe: 5 });
+    if (w % 2) backup.log.push({ historyId: 'charts-field-' + w, kind: 'field', refId: 'intervali-15-15', name: 'Teren', at: at + 3 * DAY, secs: 1800, srpe: 7,
+      load: { m: 2400, hsr: 400, spr: 60, min: 30, zones: [1400, 600, 340, 60] } });
+  }
+  backup.log.sort((a, b) => b.at - a.at);
+  return backup;
+}
+
+async function act(page, a, ds = {}) {
+  await page.evaluate(({ a, ds }) => {
+    const b = document.createElement('button'); b.dataset.a = a; Object.assign(b.dataset, ds);
+    b.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0'; document.getElementById('app').appendChild(b); b.click(); b.remove();
+  }, { a, ds });
+  await page.waitForTimeout(150);
+}
+// words of at least 13 px inside the given parts; only the chart numerals (axis, dates, bar marks) may be 11 px
+async function smallWords(page, selector) {
+  return page.evaluate(selector => {
+    const out = [];
+    for (const root of document.querySelectorAll(selector)) for (const e of [root, ...root.querySelectorAll('*')]) {
+      if (!e.getClientRects().length || e.closest('.bc-sr,.xt-sr')) continue;
+      const own = Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!own) continue;
+      const size = parseFloat(getComputedStyle(e).fontSize);
+      if (e.closest('.bc-grid,.bc-dates,.bc-mark')) { if (size < 11) out.push('numeral ' + size + ' ' + e.textContent.trim()); continue; }
+      if (size < 13) out.push(String(e.className) + ' ' + size + 'px "' + e.textContent.trim().slice(0, 24) + '"');
+    }
+    return out;
+  }, selector);
+}
+async function noOverflow(page, label) {
+  const o = await page.evaluate(() => {
+    const vw = innerWidth, wide = [];
+    for (const e of document.querySelectorAll('#app *')) { const r = e.getBoundingClientRect(); if (r.width && e.getClientRects().length && (r.right > vw + 1 || r.left < -1) && !e.closest('.chips,.swrow,.drow,.per,.pg-pinned')) wide.push(String(e.className).slice(0, 40)); }
+    return { doc: document.documentElement.scrollWidth, vw, wide: wide.slice(0, 5) };
+  });
+  assert.ok(o.doc <= o.vw, label + ': no horizontal page scroll (' + o.doc + ' > ' + o.vw + ')');
+  assert.deepEqual(o.wide, [], label + ': nothing sticks out');
+}
+async function trends(page, id) {
+  await act(page, 'tab', { tab: 'library' }); await act(page, 'openEx', { id });
+  await page.locator('.workout-exercise-page [data-a="workoutTrends"]').first().click();
+  await page.locator('.workout-trends-body').waitFor();
+  return page.locator('.workout-trends-body');
+}
+async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); await act(page, 'back'); }
+
+(async () => {
+  const host = await serve(), browser = await launch(), checks = {};
+  try {
+    for (const [width, height] of [[375, 812], [393, 852]]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: false, hasTouch: true, locale: 'hr-HR', timezoneId: 'Europe/Zagreb', serviceWorkers: 'block' });
+      // the 34 px home-indicator area of an iPhone, which a desktop browser reports as 0
+      await context.route(/\.css(\?.*)?$/, async route => {
+        const r = await route.fetch(); const body = (await r.text()).replace(/env\(safe-area-inset-bottom(?:,\s*0px)?\)/g, '34px');
+        await route.fulfill({ response: r, body, headers: { ...r.headers(), 'content-type': 'text/css' } });
+      });
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.clock.setFixedTime(fixed);
+      await page.goto(host.url);
+      await A(page, 'dataSheet').click();
+      await page.locator('#importFile').setInputFiles({ name: 'charts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data())) });
+      await A(page, 'restoreApply').click();
+      await A(page, 'restoreApply').waitFor({ state: 'hidden' });
+      await page.locator('.toast').waitFor({ state: 'hidden' });
+      const tag = engine + '-' + width;
+
+      // ---- Trendovi: a barbell lift whose kg rises ----
+      let panel = await trends(page, 'deadlift');
+      assert.equal(await page.locator('.workout-panel-bar strong').innerText(), 'Trendovi');
+      assert.deepEqual(await panel.locator('.xt-range button').allInnerTexts(), ['1 mj. 4', '3 mj. 10', 'Sve 10'], 'the period chips count real trainings');
+      assert.match(await panel.locator('.xt-hero-main .xt-big').innerText(), /^110\s*kg × 5$/);
+      assert.match(await panel.locator('.xt-hero-change').innerText(), /↑\s*30\s*kg[\s\S]*oba puta 5 pon\./);
+      assert.equal(await panel.locator('.xt-hero-change').getAttribute('data-dir'), 'up');
+      assert.match(await panel.locator('.xt-tiles').innerText(), /Proc\. 1RM\s*≈128,5\s*kg/);
+      const fig = panel.locator('.bc'), bars = fig.locator('.bc-bar'), caption = fig.locator('.bc-cap p');
+      assert.equal(await bars.count(), 8, 'at most 8 bars');
+      assert.match(await fig.locator('.bc-note').innerText(), /^Graf: zadnjih 8 od 10 treninga; svi su u tablici\./);
+      assert.equal(await panel.locator('.xt-history tbody tr').count(), 10, 'the table keeps every training');
+      assert.equal(await fig.locator('.bc-bar[tabindex="0"]').count(), 1, 'the bars are one Tab stop');
+      assert.equal(await caption.innerText(), '9. 11. · 110 kg × 5 · RIR 3');
+      assert.equal(await caption.getAttribute('role'), 'status');
+      // a tap
+      await bars.nth(0).click();
+      assert.equal(await caption.innerText(), '21. 9. · 80 kg × 7 · RIR 3');
+      assert.equal(await bars.nth(0).getAttribute('aria-current'), 'true');
+      assert.equal(await fig.locator('.bc-step').first().getAttribute('aria-disabled'), 'true');
+      // ‹ ›
+      await fig.locator('.bc-step').nth(1).click();
+      assert.equal(await caption.innerText(), '28. 9. · 90 kg × 5 · RIR 3');
+      await fig.locator('.bc-step').nth(0).click(); await fig.locator('.bc-step').nth(0).click({ force: true });   // aria-disabled at the first bar
+      assert.equal(await fig.getAttribute('data-sel'), '0', '‹ stops at the first bar');
+      // keys: End, ←, Home, →
+      await bars.nth(0).focus(); await page.keyboard.press('End');
+      assert.equal(await caption.innerText(), '9. 11. · 110 kg × 5 · RIR 3');
+      assert.equal(await bars.nth(7).evaluate(node => node === document.activeElement), true);
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await caption.innerText(), '2. 11. · 100 kg × 7 · RIR 3');
+      await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
+      assert.equal(await fig.getAttribute('data-sel'), '1');
+      assert.match(await bars.nth(1).getAttribute('aria-label'), /^28\. 9\. 2026\. · 90 kg × 5/, 'the bar says its full date');
+      assert.match(await fig.locator('.bc-dates .sel').innerText(), /^28\. 9\.$/);
+      assert.deepEqual(await smallWords(page, '.workout-trends-body'), [], 'Trendovi words are at least 13 px');
+      await noOverflow(page, 'trendovi deadlift ' + tag);
+      await page.screenshot({ path: path.join(artifacts, 'charts-' + tag + '-trendovi.png') });
+      // the period: 1 mj. has 4 trainings and says so
+      await panel.locator('.xt-range [data-v="1m"]').click();
+      panel = page.locator('.workout-trends-body');
+      assert.equal(await panel.locator('.bc-bar').count(), 4);
+      assert.match(await panel.locator('.xt-hero-main .xt-label').innerText(), /zadnjih 30 dana$/);
+      assert.equal(await panel.locator('.xt-range [data-v="1m"]').getAttribute('aria-pressed'), 'true');
+      await closeTrends(page);
+      // the period is for that exercise only: the next one opens on Sve
+      panel = await trends(page, 'farmers-walk');
+      assert.equal(await panel.locator('.xt-range [data-v="all"]').getAttribute('aria-pressed'), 'true');
+      // ---- timed with weight: the longest set at the same kg, never "ponavljanja u seriji" ----
+      assert.match(await panel.locator('.xt-hero-main .xt-big').innerText(), /^58\s*s × 20 kg$/);
+      assert.match(await panel.locator('.xt-hero-change').innerText(), /18\s*s[\s\S]*na 20 kg/);
+      assert.doesNotMatch(await panel.innerText(), /ponavljanja u seriji/);
+      assert.equal(await panel.locator('.bc-title').innerText(), 'Najdulja serija po treningu, s');
+      await closeTrends(page);
+      // ---- dumbbells at one kg: the bars draw the reps at it ----
+      panel = await trends(page, 'db-row');
+      assert.equal(await panel.locator('.bc-title').innerText(), 'Ponavljanja na 20 kg po bučici, najbolja serija');
+      assert.match(await panel.locator('.xt-hero-change').innerText(), /4\s*pon\./);
+      await closeTrends(page);
+      // ---- bodyweight: the most reps in one set, no 1RM ----
+      panel = await trends(page, 'push-up');
+      assert.match(await panel.locator('.xt-hero-main .xt-big').innerText(), /^21\s*pon\.$/);
+      assert.doesNotMatch(await panel.innerText(), /1RM/);
+      await closeTrends(page);
+      // ---- a timed hold ----
+      panel = await trends(page, 'plank');
+      assert.match(await panel.locator('.xt-hero-main .xt-big').innerText(), /^75\s*s$/);
+      assert.equal(await panel.locator('.xt-hero-main .xt-label').innerText().then(t => /^Najdulji izdržaj/.test(t)), true);
+      await closeTrends(page);
+      // ---- the same exercise twice in one training is one training; one training in a period is not "Prvi" ----
+      panel = await trends(page, 'bench-press');
+      assert.deepEqual(await panel.locator('.xt-range button').allInnerTexts(), ['1 mj. 1', '3 mj. 2', 'Sve 2']);
+      assert.equal(await panel.locator('.xt-history tbody tr').count(), 2);
+      assert.match(await panel.locator('.xt-history tbody tr').first().innerText(), /60×5 \/ 60×5 \/ 60×5 \/ 40×10 \/ 40×10/);
+      await panel.locator('.xt-range [data-v="1m"]').click();
+      assert.match(await page.locator('.workout-trends-body .xt-calm').innerText(), /^Jedan trening u razdoblju/);
+      await closeTrends(page);
+      panel = await trends(page, 'hip-thrust');
+      assert.match(await panel.locator('.xt-calm').innerText(), /^Prvi trening s ovom vježbom/);
+      await closeTrends(page);
+
+      // ---- Napredak: Izvedba is never empty while the kg rises (the newest deadlift is the first at 110 kg) ----
+      await page.locator('.tab[data-tab="analytics"]').click();
+      const main = page.locator('.pg-main-card');
+      await main.locator('[data-topic="choose"]').click();
+      await page.locator('#progress-info [data-a="progressExercise"][data-id="deadlift"]').click();
+      await main.locator('[data-a="progressMetric"][data-v="performance"]').click();
+      assert.equal(await main.locator('.xt .bc-bar').count(), 8);
+      assert.equal(await main.locator('.pg-main-empty').count(), 0);
+      assert.match(await main.locator('.xt-hero-change').innerText(), /30\s*kg/);
+      assert.equal(await main.locator('.xt-tiles > div').count(), 2, 'one row of tiles in Napredak');
+      assert.equal(await main.locator('.pg-metric-tabs button').first().evaluate(node => node.getBoundingClientRect().height >= 44), true);
+      await page.locator('[data-a="progressRange"][data-v="1m"]').click();
+      assert.equal(await main.locator('.xt .bc-bar').count(), 4, 'a month of rising kg still draws every training');
+      await main.locator('.xt .bc-bar').nth(1).click();
+      assert.equal(await main.locator('.bc-cap p').innerText(), '26. 10. · 100 kg × 6 · RIR 3');
+      assert.deepEqual(await smallWords(page, '.pg-main-card .xt'), [], 'Napredak Izvedba words are at least 13 px');
+      await noOverflow(page, 'napredak ' + tag);
+      await page.screenshot({ path: path.join(artifacts, 'charts-' + tag + '-napredak.png') });
+      await page.locator('[data-a="progressRange"][data-v="all"]').click();
+
+      // ---- Napor treninga: the shared geometry, its own day buttons, marks and day details ----
+      const load = page.locator('.tl-days');
+      const days = load.locator('.tl-day-controls button[data-a="trainingLoadDetail"][data-topic="day"]');
+      const n = await days.count();
+      assert.ok(n >= 1 && n <= 7);
+      assert.equal(await load.locator('.bc-mark').count(), n, 'every day or bin keeps its mark');
+      assert.equal(await load.locator('.bc-grid i').innerText(), 'j.n.');
+      assert.equal(await days.last().getAttribute('aria-current') !== null, true);
+      const date = await days.last().getAttribute('data-date');
+      await days.last().click();
+      assert.ok(await page.locator('[data-load-day-detail="' + date + '"]').isVisible(), 'the day details open');
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await smallWords(page, '.tl-days'), []);
+
+      // ---- Ritam aktivnosti: a picture with the count over every week, in the activity detail ----
+      await page.locator('.pg-focus .pg-ring-card').click();
+      const activity = page.locator('#progress-info .pg-activity-chart');
+      assert.equal(await activity.getAttribute('role'), 'img');
+      assert.equal(await activity.locator('.bc-bar').count(), 8);
+      assert.equal(await activity.locator('button').count(), 0);
+      assert.match(await activity.getAttribute('aria-label'), /^Broj spremljenih treninga po tjednima:/);
+      assert.ok(await page.locator('#progress-info .pg-activity-table').count(), 'the numbers stay in the table');
+      await page.keyboard.press('Escape');
+
+      // ---- Tjedno opterećenje: mint/amber split, the 4-week average line, a tap shows the week ----
+      await page.locator('[data-a="progressDetail"][data-topic="suggestions"]').click();
+      const pgLoad = page.locator('#progress-info #pg-load');
+      if (!await pgLoad.evaluate(node => node.open)) await pgLoad.locator(':scope > summary').click();
+      const vl = page.locator('#progress-info #wk-vl'), metres = page.locator('#progress-info #wk-m');
+      assert.equal(await vl.locator('.bc-bar').count(), 8);
+      assert.equal(await vl.locator('.bc-avg').count(), 1, 'the 4-week average line stays');
+      assert.ok(await metres.locator('.bc-seg.bt1').count() && await metres.locator('.bc-seg.bt2').count(), 'metres keep their mint/amber split');
+      await vl.locator('.bc-bar').nth(5).click();
+      assert.match(await vl.locator('.bc-cap p').innerText(), /^\d+\. \d+\. – \d+\. \d+\. · [\d,.]+ (t|kg)$/);
+      await page.keyboard.press('Escape');
+      assert.deepEqual(errors, []);
+      checks[tag] = { trendovi: ['deadlift', 'farmers-walk', 'db-row', 'push-up', 'plank', 'bench-press', 'hip-thrust'], napredakBars: 8, loadBins: n };
+      await context.close();
+    }
+    console.log('Passed one chart style (' + engine + '): Trendovi per type, bar choice by tap/‹ ›/keys, Napredak Izvedba with rising kg, load charts with their buttons, 375/393 without overflow, words ≥ 13 px. ' + JSON.stringify(checks));
+  } finally {
+    await browser.close();
+    await host.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
