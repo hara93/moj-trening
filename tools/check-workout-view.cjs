@@ -272,42 +272,11 @@ test('instructions preserve provided anatomical figure and distinguish primary v
   assert.match(css,/\.workout-anatomy \.body-rg\.is-on\{fill:#a7c1ee!important/);
 });
 
-const points=[{at:new Date(2026,9,13).getTime(),value:42.5,context:'8 pon. · RIR 2'},{at:new Date(2026,9,20).getTime(),value:45,context:'8 pon. · RIR 2'},{at:new Date(2026,9,27).getTime(),value:47.5,context:'8 pon. · RIR 2'},{at:new Date(2026,10,3).getTime(),value:50,context:'8 pon. · RIR 2'}];
-test('actual point charts render line/bar series and an accessible complete table without invented example values',()=>{
-  const line=View.chart({id:'strength',title:'Radna težina',subtitle:'8 ponavljanja u seriji',unit:'kg',points});
-  assert.match(line,/workout-line-chart/);
-  assert.match(line,/class="workout-chart-line"/);
-  assert.equal((line.match(/class="workout-chart-dot"/g)||[]).length,4);
-  assert.match(line,/>42,5 kg<\/td>/);
-  assert.equal((line.match(/scope="row"/g)||[]).length,4);
-  assert.match(line,/8 pon\. · RIR 2/);
-  const bar=View.chart({id:'volume',title:'Volumen tereta',type:'bar',unit:'kg',points:points.map((p,i)=>({...p,value:[1020,1080,1140,1200][i]}))});
-  assert.equal((bar.match(/class="workout-chart-bar"/g)||[]).length,4);
-  assert.doesNotMatch(bar,/workout-chart-line/);
-  assert.match(bar,/role="img" aria-label="Volumen tereta:/);
-  assert.doesNotMatch(line+bar,/primjerne izvedbe|demo|NaN|Infinity/);
-});
-
-test('unknown and zero chart values remain distinct; missing values break lines and never revive an older latest value',()=>{
-  const broken=View.chart({title:'Izvedbe',unit:'kg',points:[points[0],{...points[1],value:null},points[2],{...points[3],value:null}]});
-  assert.equal((broken.match(/class="workout-chart-dot"/g)||[]).length,2);
-  assert.doesNotMatch(broken,/class="workout-chart-line"/);
-  assert.match(broken,/<strong>— <small>kg<\/small>/);
-  assert.equal((broken.match(/<td>Nije zabilježeno<\/td>/g)||[]).length,2);
-  const zero=View.chart({type:'bar',points:[{at:points[0].at,value:0}]});
-  assert.match(zero,/height="0"/);
-  assert.match(zero,/<strong>0 <small>/);
-  const empty=View.chart({points:[{at:points[0].at,value:null},{at:NaN,value:500}]});
-  assert.doesNotMatch(empty,/<svg|workout-chart-dot|workout-chart-bar/);
-  assert.match(empty,/još nema zabilježenih vrijednosti/);
-  assert.doesNotMatch(empty,/500/);
-});
-
 test('premium plain titles, contexts and units stay escaped while supplied markup remains unchanged',()=>{
   const unsafe='<img src=x onerror=bad()>',trusted='<button data-a="kept">Akcija</button>';
-  const outputs=[View.compactExercise({index:0,name:unsafe,summary:unsafe}),View.exercisePage({name:unsafe,note:unsafe,toolsHtml:trusted}),View.journal({title:unsafe,noticeHtml:trusted}),View.instructions({name:unsafe,why:unsafe,primary:[unsafe],steps:[unsafe]}),View.chart({id:'x" onclick="bad()',title:unsafe,subtitle:unsafe,unit:unsafe,points:[{...points[0],context:unsafe}]}),View.trends({name:unsafe,subtitle:unsafe,note:unsafe,currentHtml:trusted})];
+  const outputs=[View.compactExercise({index:0,name:unsafe,summary:unsafe}),View.exercisePage({name:unsafe,note:unsafe,toolsHtml:trusted}),View.journal({title:unsafe,noticeHtml:trusted}),View.instructions({name:unsafe,why:unsafe,primary:[unsafe],steps:[unsafe]})];
   outputs.forEach(html=>{assert.doesNotMatch(html,/<img src=x/);assert.match(html,/&lt;img src=x onerror=bad\(\)&gt;/);});
-  assert.ok(outputs[1].includes(trusted)&&outputs[2].includes(trusted)&&outputs[5].includes(trusted));
+  assert.ok(outputs[1].includes(trusted)&&outputs[2].includes(trusted));
 });
 
 test('each protocol row shows the last recorded dose on one line: "Prethodno 95 kg · 5/5/5/5"',()=>{

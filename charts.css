@@ -42,3 +42,45 @@ button.bc-bar{cursor:pointer}
 .pg-activity .bc,.tl-card .bc,.pg-main-card .bc,.lc .bc{--bc-ring-gap:var(--surface);--bc-cap:var(--surface-2)}
 .lc .bc{margin-top:12px}
 
+/* the exercise trend card (Trendovi, and compact in Napredak → Izvedba) */
+.xt{--xt-tile:var(--surface);min-width:0;font-family:var(--font);color:var(--text)}
+.pg-main-card .xt{--xt-tile:var(--surface-2)}
+.xt .xt-range{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 0}
+.xt .xt-range button span{margin-left:3px;font-weight:500;color:var(--text-2);font-variant-numeric:tabular-nums}
+.xt-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:18px}
+.xt-hero-main{min-width:0}
+.xt-hero-change{flex:none;max-width:50%;text-align:right}
+.xt-big{margin:0;line-height:1.05;letter-spacing:-.01em;font-size:15px;font-weight:550;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xt-big strong{font-size:38px;font-weight:650;letter-spacing:-.035em;color:var(--text)}
+.xt-big .xt-x{font-weight:600;color:var(--text)}
+.xt-change strong{font-size:28px;color:inherit}
+.xt-change>span{font-size:22px;font-weight:600;margin-right:2px}
+.xt-hero-change[data-dir="up"] .xt-change{color:var(--accent-text)}
+.xt-hero-change[data-dir="down"] .xt-change{color:#FFC27A}
+.xt-hero-change[data-dir="same"] .xt-change{color:var(--text)}
+.xt-label{margin:7px 0 0;font-size:13px;line-height:1.35;color:var(--text-2);overflow-wrap:anywhere}
+.xt .bc{margin-top:18px;--bc-h:164px}
+.xt-calm{margin:18px 0 0;padding:14px 15px;border-radius:16px;background:var(--xt-tile)}
+.xt-calm p{margin:0;font-size:13px;line-height:1.55;color:var(--text-2)}
+.xt-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:16px 0 0}
+.xt-tiles>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:3px;min-width:0;padding:10px 12px 11px;border-radius:15px;background:var(--xt-tile)}
+.xt-tiles dd{margin:0;font-size:21px;font-weight:650;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xt-tiles dd small{font-size:13px;font-weight:550;letter-spacing:0;color:var(--text-2)}
+.xt-tiles dt{font-size:13px;line-height:1.3;color:var(--accent-text)}
+.xt-history{margin-top:22px}
+.xt-history h2{margin:0 0 4px;font-size:15px;font-weight:600;letter-spacing:-.02em}
+.xt-history table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
+.xt-history :is(th,td){padding:9px 4px 9px 0;border-top:1px solid var(--border);text-align:left;font-weight:400;vertical-align:top;overflow-wrap:anywhere}
+.xt-history thead th{border-top:0;padding-top:6px;color:var(--text-2)}
+.xt-history :is(thead th:first-child,tbody th){width:58px;color:var(--text-2);white-space:nowrap}
+.xt-history :is(thead th:nth-child(3),td:nth-child(3)){width:76px;color:var(--text-2)}
+.xt-history em{font-style:normal;color:var(--text-2)}
+.xt-more summary{display:flex;align-items:center;min-height:44px;border-top:1px solid var(--border);font-size:13px;color:var(--accent-text);cursor:pointer}
+.xt-note{margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--text-2)}
+.xt-trends>h1{margin-bottom:2px}
+.xt-compact{padding-bottom:12px}
+.xt-compact .xt-hero{margin-top:8px}
+.xt-compact .xt-big strong{font-size:34px}
+.xt-compact .xt-change strong{font-size:26px}
+.xt-compact .bc{margin-top:14px;--bc-h:132px}
+.xt-compact .xt-tiles{margin-top:12px}

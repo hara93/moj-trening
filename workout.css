@@ -444,27 +444,6 @@ span.workout-exercise-open{cursor:default}
 .workout-primary-muscle{background:#4f7ccd}.workout-secondary-muscle{background:#a7c1ee}
 .workout-muscle-key p{font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .workout-muscle-key strong{display:block;color:#e1e7dc;font-size:11px;font-weight:550;margin-bottom:3px}
-.workout-panel-subtitle{font-size:11px;line-height:1.6;color:#aeb6a6;margin:12px 0 0}
-.workout-chart{margin-top:24px;padding-bottom:17px;border-bottom:1px solid #363d33;min-width:0}
-.workout-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.workout-chart-head h2{font-size:15px;line-height:1.4;font-weight:550;margin:0;color:#edf3e7}
-.workout-chart-head p{font-size:11px;line-height:1.5;color:#aeb6a6;margin:4px 0 0}
-.workout-chart-head>strong{font-size:22px;font-weight:500;color:#edf3e7;font-variant-numeric:tabular-nums;text-align:right;line-height:1.3}
-.workout-chart-head strong small{font-size:10px;color:#b5bfb0;font-weight:400}
-.workout-trend-svg{display:block;width:100%;height:auto;margin:19px 0 5px;overflow:visible}
-.workout-trend-svg text{font-family:inherit;fill:#aeb6a6;font-size:10px}
-.workout-chart-grid line{stroke:#3B4B52;stroke-width:1}
-.workout-chart-line{fill:none;stroke:#1E9ED2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.workout-chart-dot{fill:var(--bg);stroke:#1E9ED2;stroke-width:1.8}
-.workout-trend-svg .workout-chart-value{fill:#edf1e7;font-size:10px}
-.workout-bar-chart .workout-chart-value{fill:#d9e5f3}
-.workout-chart-date{font-size:9px!important}
-.workout-chart-table{font-size:11px;color:#b9c3b0}
-.workout-chart-table summary{min-height:44px;padding:12px 0;cursor:pointer;font-size:11px;color:#c7d3b7}
-.workout-chart-table table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px;line-height:1.5}
-.workout-chart-table caption{text-align:left;padding:5px 0 8px;color:#acb5a5}
-.workout-chart-table :is(th,td){padding:9px 4px;border-top:1px solid #363d33;overflow-wrap:anywhere;text-align:left;font-weight:400}
-.workout-trends-body>.workout-note{margin-top:13px;font-size:11px;line-height:1.6;color:#b8bdb5}
 :is(.workout-exercise-page,.workout-journal,.workout-fullscreen,.workout-premium-overview) :is(button,input,select,summary,a):focus-visible{outline:2px solid #b3ccff;outline-offset:2px}
 @media(max-width:360px){.workout-premium-overview .workout-heading h1{font-size:23px}.workout-detail-main{padding-left:16px;padding-right:16px}.workout-detail-main h1{font-size:21px}.workout-detail-tools{grid-template-columns:minmax(61px,1fr) repeat(3,50px);gap:4px}.workout-journal-heading{margin-left:17px;margin-right:17px}.workout-journal-exercise{--wk-thumb:58px;padding:13px 11px 11px;border-radius:18px}.workout-journal-thumb{width:58px;height:58px}.workout-journal-open{gap:10px}.workout-instructions-body,.workout-trends-body{padding-left:17px;padding-right:17px}.workout-muscle-key{grid-template-columns:1fr;gap:10px}.workout-series-table td{padding-left:4px;padding-right:4px}.workout-series-table th{font-size:11px}}
 @media(pointer:coarse){.workout-series-table .workout-set-number{height:44px}.workout-series-table input.workout-set-input,.workout-series-table input[type=number],.workout-series-table input[type=text]{height:44px}.workout-series-table td{height:48px}.workout-series-table .workout-set-details td{height:auto}}

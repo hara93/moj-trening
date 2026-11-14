@@ -2369,29 +2369,31 @@ function workoutInstructionsHtml(e,item) {
   const caption='<p class="workout-region-caption" role="status">'+(region?'<strong>'+esc(region.label_hr)+'</strong> '+esc(role):'Dodirni područje za naziv i njegovu ulogu.')+'</p>';
   return WorkoutView.instructions({name:e.name,why:e.note||'',steps:e.steps||[],figureHtml:bodyFig(muscles,{size:275,cls:'workout-anatomy',act:'workoutMuscle',selected}),figureCaptionHtml:caption,primary:muscles.prime.filter(id=>!isJoint(id)).map(muscleLabel),secondary:muscles.sec.filter(id=>!isJoint(id)).map(muscleLabel)});
 }
+// 1.26.0: one exercise's trend (Trendovi; compact in Napredak → Izvedba). ExerciseTrend gets plain history items and the
+// app's own readers (recorded rows, itemLoad, the Epley best set); one entry per training, the metric per exercise type.
+const TREND_RANGES = [['1m', '1 mj.', 'Zadnjih 30 dana'], ['3m', '3 mj.', 'Zadnjih 90 dana'], ['all', 'Sve', 'Sve vrijeme']];
+const TREND_PERIOD = { '7d': 'zadnjih 7 dana', '1m': 'zadnjih 30 dana', '3m': 'zadnjih 90 dana' };
+const trendEx = e => ({ cat: e.cat, kg: kgKind(e) || '', measure: e.measure, run: runDrill(e), runM: (typeof loadFx === 'function' && loadFx(e).runM) || e.runM || 35,
+  breath: breathOf(e) ? (e.breath.kind === 'sprint' ? 'sprint' : 'calm') : '' });
+const trendSessions = (e, measure, from, now) => ExerciseTrend.sessions(historyOf(e.id, now), { measure, from, rowsOf: x => HistoryModel.recordedRows(x), loadOf: itemLoad, e1Of: bestRecordedLift });
+function trendModel(e, o){
+  const now = o.now ?? Date.now(), list = trendSessions(e, o.measure, o.from, now), total = o.from == null ? list.length : trendSessions(e, o.measure, null, now).length;
+  return ExerciseTrend.model(trendEx(e), { sessions: list, total, now, period: o.from == null ? '' : o.period || '', compact: o.compact, chips: o.chips, weekStart: weekStart(now) });
+}
+// the period chips count trainings with this exercise; the choice is for this exercise only and resets to Sve (never saved)
 function workoutTrendsHtml(item) {
-  const e=S.ex[item.exId],series=exLoadSeries(e.id,0),rows=historyOf(e.id).filter(x=>x.measure===item.measure);
-  const loadPoints=(series?.pts||[]).map(p=>({at:p.t,value:p.v,context:p.xs.map(recordedDoseLabel).join(' · ')}));
-  // A weight series is only comparable within the same repetitions, side mode
-  // with reserve retained as context. Unknown reserve stays explicitly unknown.
-  const best=[];
-  for(const row of rows.slice().reverse()){
-    const actual=HistoryModel.recordedRows(row);if(!actual)continue;
-    const eligible=actual.filter(r=>r.sides===(item.sides?2:1)&&r.kg!=null&&r.reps>0&&r.kg>0);
-    if(!eligible.length)continue;
-    const last=eligible.reduce((a,b)=>b.kg>a.kg?b:a),known=last.rir;
-    best.push({at:row.at,value:last.kg,context:last.reps+' pon.'+(known==null?' · RIR nije zabilježen':' · RIR '+known),reps:last.reps,rir:known});
-  }
-  const latest=best.at(-1),comparable=latest?best.filter(p=>p.reps===latest.reps):[];
-  const charts=(comparable.length?WorkoutView.chart({id:'workout-weight',title:'Radna težina',subtitle:latest.reps+' ponavljanja u seriji · rezerva u detaljima',unit:kgKind(e)==='db'?'kg po bučici':'kg',type:'line',points:comparable}):'')+
-    WorkoutView.chart({id:'workout-volume',title:LOAD_LABEL[series?.kind]||'Volumen',subtitle:series?.partial?'Prikazan je poznati dio zapisa.':'Zabilježeno po izvedbi iste varijante',unit:series?.kind==='secs'?'s':series?.kind==='reps'?'pon.':series?.kind==='m'?'m':'kg',type:'bar',points:loadPoints,emptyText:'Nakon spremljene izvedbe ovdje će se prikazati zabilježeni rad.'});
-  return WorkoutView.trends({name:e.name,subtitle:'Iz spremljene povijesti',chartsHtml:charts,note:'Volumen je količina rada. Za ocjenu napretka usporedi ponavljanja, rezervu i način izvođenja.'});
+  const e=S.ex[item.exId],now=Date.now(),r=S.trendRange,key=r&&r.id===e.id&&TREND_RANGES.some(x=>x[0]===r.v)?r.v:'all';
+  const measure=breathOf(e)?null:item.measure,all=trendSessions(e,measure,null,now).length;
+  const counts=TREND_RANGES.map(x=>trendSessions(e,measure,TrainingLoad.periodStart(now,x[0]),now).length);
+  const chips=all>1?TREND_RANGES.map((x,i)=>({v:x[0],id:e.id,label:x[1],count:counts[i],pressed:x[0]===key,spoken:x[2]+', '+counts[i]+' '+plural(counts[i],'trening','treninga','treninga')})):null;
+  const from=all>1?TrainingLoad.periodStart(now,key):null;
+  return '<div class="workout-trends-body xt-trends"><h1>'+esc(e.name)+'</h1>'+ExerciseTrend.card(trendModel(e,{measure,from,now,chips,period:TREND_PERIOD[key]}))+'</div>';
 }
 function workoutPanelHtml(s) {
   const c=workoutContext(s),item=c?.items[s.j],e=item&&S.ex[item.exId];
   if(!e)return '<p>Vježba nije dostupna.</p><button data-a="workoutClose">Zatvori</button>';
   if(s.panel){
-    const title={instructions:'O vježbi',history:'Povijest',trends:'Napredak'}[s.panel];
+    const title={instructions:'O vježbi',history:'Povijest',trends:'Trendovi'}[s.panel];
     return '<div class="view workout-exercise-panel"><header class="workout-panel-bar"><strong>'+title+'</strong><button class="ib" data-a="workoutPanelBack" aria-label="Zatvori '+title.toLowerCase()+'">'+I.close+'</button></header><div class="workout-panel-body">'+(s.panel==='instructions'?workoutInstructionsHtml(e,item):s.panel==='history'?'<h1>'+esc(e.name)+'</h1>'+workoutPreviousHtml(item)+exHistHtml(e,historyOf(e.id)):workoutTrendsHtml(item))+'</div></div>';
   }
   const footer='<button class="btn" data-a="'+(c.live?'workoutClose':top().v==='pr'?'workoutStart':'playEx')+'"'+(top().v==='ex'?' data-id="'+esc(top().id)+'"':'')+'>'+WorkoutView.icon('play')+ (c.live?'Natrag u trening':'Pokreni '+(top().v==='ex'?'vježbu':'trening'))+'</button>';
@@ -7116,6 +7118,7 @@ const A = {
   workoutMuscle: d => {if(S.sheet?.kind==='workoutExercise'&&S.sheet.panel==='instructions'&&window.BODY?.regions[d.v]){S.sheet.muscleRegion=d.v;render();}},
   workoutHistory: d => workoutOpenPanel('history',d),
   workoutTrends: d => workoutOpenPanel('trends',d),
+  trendRange: d => { if (!TREND_RANGES.some(r => r[0] === d.v)) return; S.trendRange = { id: d.id, v: d.v }; render(); },   // Trendovi's period, for this exercise only
   workoutEdit: () => {
     const s=workoutState(0),c=workoutContext(s);if(!c||(c.program&&!c.live)||!c.items[s.j]||s.pendingReplacement)return;
     S.sheet={kind:c.live?'playDose':'previewDose',j:s.j,draft:clone(c.items[s.j]),base:mtCanon(c.source),returnWorkout:s};render();

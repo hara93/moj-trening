@@ -241,70 +241,6 @@
         (secondary ? '<div><span class="workout-secondary-muscle" aria-hidden="true"></span><p><strong>Pomoćni</strong>' + esc(secondary) + '</p></div>' : '') + '</div></section>' : '') + '</div>';
   }
   function finite(value) { return typeof value === 'number' && Number.isFinite(value); }
-  function fmt(value) { return new Intl.NumberFormat('hr-HR', { maximumFractionDigits:2 }).format(value); }
-  function date(value, full) { return new Intl.DateTimeFormat('hr-HR', full ? {day:'numeric',month:'numeric',year:'numeric'} : {day:'numeric',month:'numeric'}).format(new Date(value)); }
-  function chart(vm) {
-    vm = vm || {};
-    var points = (Array.isArray(vm.points) ? vm.points : []).filter(function (point) { return point && finite(point.at) && !isNaN(new Date(point.at).getTime()); });
-    var known = points.filter(function (point) { return finite(point.value) && point.value >= 0; });
-    var unit = vm.unit || '', title = vm.title || 'Zabilježene izvedbe', kind = vm.type === 'bar' ? 'bar' : 'line';
-    var chartId = String(vm.id || 'metric').replace(/[^a-zA-Z0-9_-]/g, '_'), paint = 'wk-' + chartId + '-fill';
-    var markup = '<section class="workout-chart" data-chart-id="' + esc(vm.id || 'metric') + '"><header class="workout-chart-head"><div><h2>' + esc(title) + '</h2>' +
-      (vm.subtitle ? '<p>' + esc(vm.subtitle) + '</p>' : '') + '</div>' +
-      (points.length ? '<strong>' + esc(finite(points[points.length-1].value) && points[points.length-1].value >= 0 ? fmt(points[points.length-1].value) : '—') + ' <small>' + esc(unit) + '</small></strong>' : '') + '</header>';
-    if (known.length) {
-      var w = 320, h = kind === 'bar' ? 160 : 182, left = 43, right = 14, top = 29, bottom = h - 30;
-      var values = known.map(function (point) { return point.value; }), min = Math.min.apply(null, values), max = Math.max.apply(null, values);
-      var spread = max - min || Math.max(max * .15, 1);
-      var low = kind === 'bar' ? 0 : Math.max(0, min - spread * .4), high = kind === 'bar' ? max * 1.2 || 1 : max + spread * .4;
-      if (high <= low) high = low + 1;
-      var rawStep=(high-low)/3, power=Math.pow(10,Math.floor(Math.log10(rawStep))), ratio=rawStep/power;
-      var tick=(ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*power;
-      low=kind==='bar'?0:Math.max(0,Math.floor(low/tick)*tick);high=Math.ceil(high/tick)*tick;
-      var x = function (i) { return kind === 'bar' ? left + (i + .5) * (w-left-right)/Math.max(1,points.length) : points.length > 1 ? left + i*(w-left-right)/(points.length-1) : (left+w-right)/2; };
-      var y = function (value) { return bottom - (value-low)/(high-low)*(bottom-top); };
-      var pretty = function (value) { return Number(value.toFixed(2)); };
-      var label = function (point) { return date(point.at,true) + ' · ' + (finite(point.value) && point.value >= 0 ? fmt(point.value) + ' ' + unit : 'Nije zabilježeno') + (point.context ? ' · ' + point.context : ''); };
-      var grid = [low,(low+high)/2,high].map(function (value) { return '<line x1="' + left + '" x2="' + (w-right) + '" y1="' + pretty(y(value)) + '" y2="' + pretty(y(value)) + '"/>' +
-        '<text x="' + (left-8) + '" y="' + pretty(y(value)+4) + '" text-anchor="end">' + esc(fmt(value)) + '</text>'; }).join('');
-      var art = '';
-      if (kind === 'line') {
-        var segments = [], segment = [];
-        points.forEach(function (point,i) { if (finite(point.value) && point.value >= 0) segment.push([x(i),y(point.value)]); else if(segment.length){segments.push(segment);segment=[];} });
-        if(segment.length)segments.push(segment);
-        art += segments.filter(function (part) { return part.length > 1; }).map(function (part) {
-          var line = part.map(function (xy,i) { return (i?'L':'M')+pretty(xy[0])+','+pretty(xy[1]); }).join(' ');
-          return '<path class="workout-chart-area" d="' + line + ' L' + pretty(part[part.length-1][0]) + ',' + bottom + ' L' + pretty(part[0][0]) + ',' + bottom + ' Z" fill="url(#' + paint + ')"/>' +
-            '<path class="workout-chart-line" d="' + line + '"/>';
-        }).join('');
-      }
-      var every = Math.max(1,Math.ceil(points.length/5));
-      points.forEach(function (point,i) {
-        var valid = finite(point.value) && point.value >= 0, show = i % every === 0 || i === points.length-1;
-        if(valid) {
-          var px=pretty(x(i)), py=pretty(y(point.value));
-          art += '<g><title>' + esc(label(point)) + '</title>' + (kind === 'line' ? '<circle class="workout-chart-dot" cx="' + px + '" cy="' + py + '" r="' + (i===points.length-1?4.5:3) + '"/>' :
-            '<rect class="workout-chart-bar" x="' + pretty(px-Math.min(29,(w-left-right)/points.length*.52)/2) + '" y="' + py + '" width="' + pretty(Math.min(29,(w-left-right)/points.length*.52)) + '" height="' + pretty(bottom-py) + '" rx="5" fill="url(#' + paint + ')" opacity="' + (i===points.length-1?'1':'.55') + '"/>') +
-            (show ? '<text class="workout-chart-value" x="' + px + '" y="' + pretty(py-10) + '" text-anchor="' + (kind==='line'&&points.length>1?(i===0?'start':i===points.length-1?'end':'middle'):'middle') + '">' + esc(fmt(point.value)) + '</text>' : '') + '</g>';
-        }
-        if(show)art+='<text class="workout-chart-date" x="' + pretty(x(i)) + '" y="' + (h-9) + '" text-anchor="middle">' + esc(date(point.at,false)) + '</text>';
-      });
-      markup += '<svg class="workout-trend-svg workout-' + kind + '-chart" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(title + ': ' + points.map(label).join('; ') + '. Iste vrijednosti su u tablici.') + '">' +
-        '<defs><linearGradient id="' + paint + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="' + (kind==='line'?'#dce88d':'#a9c8f4') + '" stop-opacity="' + (kind==='line'?'.22':'1') + '"/><stop offset="100%" stop-color="' + (kind==='line'?'#dce88d':'#648ebf') + '" stop-opacity="' + (kind==='line'?'0':'1') + '"/></linearGradient></defs>' +
-        '<text x="6" y="15">' + esc(unit) + '</text><g class="workout-chart-grid">' + grid + '</g>' + art + '</svg>';
-    } else markup += '<p class="workout-empty">' + esc(vm.emptyText || 'Za ovaj prikaz još nema zabilježenih vrijednosti.') + '</p>';
-    if(points.length)markup+='<details class="workout-chart-table"><summary>Tablica vrijednosti</summary><table><caption>' + esc(title + (unit?' ('+unit+')':'')) +
-      '</caption><thead><tr><th scope="col">Datum</th><th scope="col">Vrijednost</th><th scope="col">Kontekst</th></tr></thead><tbody>' +
-      points.map(function (point) { return '<tr><th scope="row">' + esc(date(point.at,true)) + '</th><td>' + esc(finite(point.value)&&point.value>=0?fmt(point.value)+' '+unit:'Nije zabilježeno') + '</td><td>' + esc(point.context || '—') + '</td></tr>'; }).join('') + '</tbody></table></details>';
-    return markup + '</section>';
-  }
-  function trends(vm) {
-    vm = vm || {};
-    return '<div class="workout-trends-body"><h1>' + esc(vm.name || 'Napredak vježbe') + '</h1>' +
-      (vm.subtitle ? '<p class="workout-panel-subtitle">' + esc(vm.subtitle) + '</p>' : '') +
-      (html(vm.chartsHtml) || '<p class="workout-empty">Još nema zabilježenih vrijednosti za trend.</p>') + html(vm.currentHtml) +
-      (vm.note ? '<p class="workout-note">' + esc(vm.note) + '</p>' : '') + '</div>';
-  }
   // ---- "Opcije treninga" (1.24.0): the sheet behind ⋯ on a workout's page. The app passes plain values; every text and
   // every state of the sheet is decided here, so check-workout-view.cjs can read them without a browser.
   function plural(n, one, few, many) {
@@ -414,5 +350,5 @@
   }
   return Object.freeze({ icon:icon, overview:overview, options:options, optionsDays:optionsDays, optionsEffort:optionsEffort, block:block, exercise:exercise, panel:panel, list:list,
     compactExercise:compactExercise, exercisePage:exercisePage, journal:journal, journalExercise:journalExercise,
-    cinema:cinema, journalRow:journalRow, journalCard:journalCard, seriesTable:seriesTable, instructions:instructions, chart:chart, trends:trends });
+    cinema:cinema, journalRow:journalRow, journalCard:journalCard, seriesTable:seriesTable, instructions:instructions });
 });
