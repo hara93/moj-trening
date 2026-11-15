@@ -5,7 +5,7 @@
 // one row on his phone (393 × 852, 34 px safe area) and at 375 × 812. Disposable browser data only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {artifacts,engine,fixture:baseFixture,launch,serve,openJournal,closeJournal,openQuit,pressCinemaMain}=require('./runtime.cjs');
-const id='remove-set-audit',unknownId='remove-set-unknown';
+const id='remove-set-audit',unknownId='remove-set-unknown',shortId='remove-set-short';
 const a=(p,name)=>p.locator('[data-a="'+name+'"]');
 const detail=p=>p.locator('.workout-exercise-page');
 const add=p=>detail(p).locator('[data-a="workoutAddSet"]');
@@ -29,7 +29,9 @@ function fixture(){
   ];
   d.protocols={
     [id]:{id,name:'Ukloni seriju',tag:'Teretana',days:[],items},
-    [unknownId]:{id:unknownId,name:'Nepoznata kilaža',days:[],items:[{...clone(items[0]),kg:0,kgList:[50,55,null]}]}
+    [unknownId]:{id:unknownId,name:'Nepoznata kilaža',days:[],items:[{...clone(items[0]),kg:0,kgList:[50,55,null]}]},
+    // kg list shorter than the sets: only the preview's own preparation keeps sets 3 and 4 unknown
+    [shortId]:{id:shortId,name:'Kratka kilaža',days:[],items:[{...clone(items[0]),sets:4,repsList:[12,10,8,8],kg:0,kgList:[50,55]}]}
   };
   return d;
 }
@@ -154,6 +156,13 @@ async function unknownWeight(p){
   assert.deepEqual(await values(p,'kg'),['50','55',''],'an unknown starting weight stays unknown after a remove');
   await remove(p).click();assert.deepEqual(await values(p,'kg'),['50','55']);
   await untouched(p,before);
+  // the remove comes first here: unknown sets 3 and 4 must not turn into a known 0 kg
+  await closeExercise(p);await openProtocol(p,shortId);const short=await store(p);await exercise(p,0);
+  assert.deepEqual(await values(p,'kg'),['50','55','','']);
+  await remove(p).click();assert.equal(await rows(p).count(),3);
+  assert.deepEqual(await values(p,'kg'),['50','55',''],'an unknown starting weight stays unknown after the first remove');
+  assert.deepEqual(await values(p,'reps'),['12','10','8']);
+  await untouched(p,short);
 }
 
 async function live(p,width){
