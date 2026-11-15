@@ -155,7 +155,8 @@
 :is(#progress-info-title,#training-load-info-title):focus{outline:none}
 :is(.pg-dialog,.tl-dialog)[open]{display:flex;flex-direction:column;overflow:hidden}
 :is(.pg-dialog,.tl-dialog)::before{content:"";flex:none;display:block;width:38px;height:4px;margin:-7px auto 10px;background:#69818B66;border-radius:5px}
-:is(#progress-info-title,#training-load-info-title){flex:none}
+/* the scrolling body starts 10 px under the title, so text scrolled away is cut off below it, never against its letters */
+:is(#progress-info-title,#training-load-info-title){flex:none;padding-bottom:10px}
 :is(#progress-info-body,#training-load-info-body){min-height:0;overflow:auto;overscroll-behavior:contain}
 .is-sheet-dragging{animation:none!important;will-change:transform}
 .is-sheet-dragging>:is(.sheet-drag-handle,.sheet-drag-band){cursor:grabbing}

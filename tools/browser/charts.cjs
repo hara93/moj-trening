@@ -327,6 +327,9 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       const pgLoad = page.locator('#progress-info #pg-load');
       if (!await pgLoad.evaluate(node => node.open)) await pgLoad.locator(':scope > summary').click();
       const vl = page.locator('#progress-info #wk-vl'), metres = page.locator('#progress-info #wk-m');
+      // the dialog's scrolling body starts below the title with a gap: scrolled text is never cut against the title's letters
+      assert.ok(await page.evaluate(() => { const t = document.getElementById('progress-info-title'), r = document.createRange(); r.selectNodeContents(t);
+        return document.getElementById('progress-info-body').getBoundingClientRect().top - r.getBoundingClientRect().bottom >= 8; }), 'a gap under the dialog title');
       assert.equal(await vl.locator('.bc-bar').count(), 8);
       assert.equal(await vl.locator('.bc-avg').count(), 1, 'the 4-week average line stays');
       // its label is painted over the bars (hit-tested with pointer events on for the probe) and is a 13 px word
