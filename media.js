@@ -160,6 +160,12 @@ window.EXMEDIA = {
   "picY": 0,
   "thumb": "assets/thumb/chin-up.webp"
  },
+ "ciklicki-uzdah": {
+  "pic": "assets/slike/ciklicki-uzdah.webp",
+  "picY": 50,
+  "alt": "lijevo krug i tanki vanjski prsten za drugi udah; desno udah, još malo udaha i dugi izdah",
+  "thumb": "assets/thumb/ciklicki-uzdah.webp"
+ },
  "cord-chop": {
   "pic": "assets/slike/cord-chop.webp",
   "picY": 51,
@@ -235,6 +241,12 @@ window.EXMEDIA = {
   "picY": 50,
   "picBox": "3:2",
   "thumb": "assets/thumb/depth-jump.webp"
+ },
+ "disanje-4-7-8": {
+  "pic": "assets/slike/disanje-4-7-8.webp",
+  "picY": 50,
+  "alt": "lijevo krug čiji rub pokazuje zadržavanje daha; desno udah, dugo zadržavanje i dugi izdah",
+  "thumb": "assets/thumb/disanje-4-7-8.webp"
  },
  "face-pull-cord": {
   "pic": "assets/slike/face-pull-cord.webp",
@@ -432,6 +444,12 @@ window.EXMEDIA = {
   "pic": "assets/slike/kopenhagen-kratka.webp",
   "picY": 50,
   "thumb": "assets/thumb/kopenhagen-kratka.webp"
+ },
+ "kvadratno-disanje": {
+  "pic": "assets/slike/kvadratno-disanje.webp",
+  "picY": 50,
+  "alt": "lijevo kvadrat koji se puni stranicu po stranicu; desno udah, zadrži, izdah, zadrži",
+  "thumb": "assets/thumb/kvadratno-disanje.webp"
  },
  "lagano-trcanje": {
   "pic": "assets/slike/lagano-trcanje.webp",
@@ -707,10 +725,22 @@ window.EXMEDIA = {
   "picY": 50,
   "thumb": "assets/thumb/split-squat-jump.webp"
  },
+ "sporo-disanje": {
+  "pic": "assets/slike/sporo-disanje.webp",
+  "picY": 50,
+  "alt": "lijevo krug koji se na udahu širi, a na izdahu skuplja; desno udah i dulji izdah",
+  "thumb": "assets/thumb/sporo-disanje.webp"
+ },
  "sprint-backpedal-sprint": {
   "pic": "assets/slike/sprint-backpedal-sprint.webp",
   "picY": 40,
   "thumb": "assets/thumb/sprint-backpedal-sprint.webp"
+ },
+ "sprintevi-bez-daha": {
+  "pic": "assets/slike/sprintevi-bez-daha.webp",
+  "picY": 50,
+  "alt": "lijevo dva čunja na 30–40 m; desno izdah, sprint bez daha oko 6 s i hod natrag uz slobodno disanje",
+  "thumb": "assets/thumb/sprintevi-bez-daha.webp"
  },
  "spustanje-stepenica": {
   "pic": "assets/slike/spustanje-stepenica.webp",

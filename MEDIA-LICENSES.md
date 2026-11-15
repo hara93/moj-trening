@@ -162,6 +162,18 @@ Dvodijelne slike u mapi `assets/slike/` (lijevo početni, desno završni položa
 | Zgib pothvatom | chin-up.webp |
 | Zigzag sprint | zigzag-sprint.webp |
 
+## Crteži napravljeni za aplikaciju (5)
+
+Dvodijelni crteži u mapi `assets/slike/` (lijevo oblik koji pokazuje player, desno jedan ciklus disanja) nacrtani su za aplikaciju kao vektorska grafika skriptom `tools/build/breath_visuals.cjs`, u bojama aplikacije (15. 11. 2026.). Nisu preuzeti iz tuđih izvora, pa za njih ne vrijedi licenca treće strane. Spremljeni su i izrezani kao slike iznad.
+
+| Vježba | Datoteka |
+|---|---|
+| Ciklički uzdah | ciklicki-uzdah.webp |
+| Disanje 4-7-8 | disanje-4-7-8.webp |
+| Kvadratno disanje | kvadratno-disanje.webp |
+| Sporo disanje | sporo-disanje.webp |
+| Sprintevi bez daha | sprintevi-bez-daha.webp |
+
 ## Slobodno licencirane snimke i fotografije u javnom vlasništvu (15)
 
 Snimke wgera i fotografija s Wikimedia Commonsa koriste se pod navedenom licencom Creative Commons; što je promijenjeno, piše u stupcu Izmjene. Snimke i fotografije DVIDS-a službeni su radovi američke vlade i u javnom su vlasništvu.

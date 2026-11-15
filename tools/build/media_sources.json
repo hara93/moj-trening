@@ -3,6 +3,7 @@
  "own": {
   "dir": "assets/slike",
   "made": "3. 11. 2026.",
+  "drawn_made": "15. 11. 2026.",
   "note": "Dvodijelne slike (lijevo početni, desno završni položaj), generirane umjetnom inteligencijom prema uputama iz PROMPTI-ZA-SLIKE.md i pregledane radi tehnike i položaja glave. sha256 je otisak izvorne JPEG slike 1536 × 1024 iz koje je napravljena WebP slika.",
   "images": {
    "90-90": {
@@ -118,6 +119,12 @@
     "sha256": "86904454230e571aae9661a8870d5aa43ffe1dc76fd214f617bdde4b027695a0",
     "picY": 0
    },
+   "ciklicki-uzdah": {
+    "sha256": "f194d45adaea02aabd291ac6da9a842365c2dacc6e3caff6cae5315bdf2e4211",
+    "picY": 50,
+    "drawn": true,
+    "alt": "lijevo krug i tanki vanjski prsten za drugi udah; desno udah, još malo udaha i dugi izdah"
+   },
    "cord-chop": {
     "sha256": "9a44e4267b73d957e4c36417eafc883c033669817ecde917d9988fdff27f75c0",
     "picY": 51
@@ -163,6 +170,12 @@
     "picBot": 375,
     "picY": 50,
     "picBox": "3:2"
+   },
+   "disanje-4-7-8": {
+    "sha256": "3f6230f87de7eb657937ec0810ea6c374d14840affaa95de0cb2ccfdadd0c0db",
+    "picY": 50,
+    "drawn": true,
+    "alt": "lijevo krug čiji rub pokazuje zadržavanje daha; desno udah, dugo zadržavanje i dugi izdah"
    },
    "face-pull-cord": {
     "sha256": "a780be4fbd277df866cbbd8f4b32fc98cb480b2ca39d254955d6251fb5fd5c34",
@@ -275,6 +288,12 @@
    "kopenhagen-kratka": {
     "sha256": "f4fbbe049ec0fe02d69f4530f009ed222edc236a885fc693b1300411fddc5822",
     "picY": 50
+   },
+   "kvadratno-disanje": {
+    "sha256": "6cac15ca225fa985ac64d4c790146d1f0db6f2674397f75647a05ca57b624a5f",
+    "picY": 50,
+    "drawn": true,
+    "alt": "lijevo kvadrat koji se puni stranicu po stranicu; desno udah, zadrži, izdah, zadrži"
    },
    "lagano-trcanje": {
     "sha256": "0da9873c320ff3e35014f8cf86bb29db25f3b36e2bedccc4b0151659b4467519",
@@ -452,9 +471,21 @@
     "sha256": "dacda004760a2eef170ee4c2da3f5c0adbe6c7f3dbf942f3d406617943253c80",
     "picY": 50
    },
+   "sporo-disanje": {
+    "sha256": "c87dc971fa7871f20ffbe3a611b00c535c60914e43eaf1d4eaec7cc67850afe6",
+    "picY": 50,
+    "drawn": true,
+    "alt": "lijevo krug koji se na udahu širi, a na izdahu skuplja; desno udah i dulji izdah"
+   },
    "sprint-backpedal-sprint": {
     "sha256": "aadd8061b53157c81e5972b6874e91b3c5b21e5925ed182b74d75180a8644037",
     "picY": 40
+   },
+   "sprintevi-bez-daha": {
+    "sha256": "19c717782b851891fff8ecf8d88de9f2cc116dc73264058b84deafce98daee96",
+    "picY": 50,
+    "drawn": true,
+    "alt": "lijevo dva čunja na 30–40 m; desno izdah, sprint bez daha oko 6 s i hod natrag uz slobodno disanje"
    },
    "spustanje-stepenica": {
     "sha256": "2b85b706316c4214b7621bafad96f2f142643694deea97ee6c6e83e7848090b6",
