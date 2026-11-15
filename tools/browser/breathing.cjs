@@ -98,6 +98,12 @@ async function brightest(p,box){
         await overflow(p,'library 393');
         await by(p,'openEx','sporo-disanje').click();
         await p.locator('.breath-page').waitFor();
+        // 1.26.1: the drawn visual on top, like every exercise page, with alt text that says what it shows
+        const pic=p.locator('.breath-page .workout-detail-cover .media img');
+        assert.equal(await pic.count(),1,'the breathing page shows its picture on top');
+        assert.match(await pic.getAttribute('alt'),/^Sporo disanje: lijevo krug .+; desno udah i dulji izdah$/);
+        assert.ok(await pic.evaluate(i=>i.complete&&i.naturalWidth===1200),'the picture loads');
+        assert.equal(await A(p,'back').count(),1,'one back button, in the bar over the picture');
         assert.equal(await p.locator('.breath-presets .chip').count(),3,'Sporo disanje has three presets');
         assert.match(await p.locator('.breath-page').innerText(),/Točno 10:00 · 60 udaha/);
         assert.match(await p.locator('.breath-page').innerText(),/Dokazi: ograničeni/);

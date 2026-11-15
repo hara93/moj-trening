@@ -281,7 +281,7 @@ function mediaList(e){
   if (!e) return [];
   const out = [], m = (window.EXMEDIA || {})[e.id] || {}, lic = { credit: m.credit, url: m.url, lic: m.lic, cid: e.id };
   if (e.media && MEDIA[e.media]) out.push({ type: e.mediaType === 'image' ? 'image' : 'video', src: MEDIA[e.media], own: true });
-  if (m.pic) out.push({ type: 'image', src: m.pic, thumb: m.thumb, two: true, picY: m.picY, picBox: m.picBox });
+  if (m.pic) out.push({ type: 'image', src: m.pic, thumb: m.thumb, two: true, picY: m.picY, picBox: m.picBox, alt: m.alt });
   if (SHOW_SOURCES && m.video) out.push(Object.assign({ type: 'video', src: m.video, poster: m.img, thumb: m.thumb }, lic));
   if (MEDIA['pack:' + e.id]) out.push({ type: 'image', src: MEDIA['pack:' + e.id], credit: SHOW_SOURCES ? (S.pack && S.pack.credit) || 'Privatni paket slika' : '', pack: true });
   if (SHOW_SOURCES && m.img && !m.video) out.push(Object.assign({ type: 'image', src: m.img, thumb: m.thumb }, lic));
@@ -2053,7 +2053,7 @@ const PIC_BOX = { '16:10': ' b1610', '3:2': ' b32' };
 function mediaHtml(e, badge, inPlayer){
   const m = exMedia(e); let inner, credit = '';
   if (m) {
-    inner = m.type === 'image' ? '<img class="fit" fetchpriority="high" alt="'+(m.two ? esc(e.name + ': lijevo početni, desno završni položaj') : '')+'" src="'+esc(m.src)+'"'+(m.two ? ' style="object-position:50% '+(Number.isFinite(m.picY) ? m.picY : 50)+'%"' : '')+mediaFailAttr(e, 44)+'>' : videoTag(m);
+    inner = m.type === 'image' ? '<img class="fit" fetchpriority="high" alt="'+(m.two ? esc(e.name + ': ' + (m.alt || 'lijevo početni, desno završni položaj')) : '')+'" src="'+esc(m.src)+'"'+(m.two ? ' style="object-position:50% '+(Number.isFinite(m.picY) ? m.picY : 50)+'%"' : '')+mediaFailAttr(e, 44)+'>' : videoTag(m);
     credit = creditHtml(m) + swapHtml(e, m);
   } else inner = '<div class="ph">' + pathIcon(catIcon(e && e.cat), 44) + (inPlayer ? '' : '<span>Dodaj svoj video ili sliku u uređivanju</span>') + '</div>';   // mid-workout only the icon
   return '<div class="media'+(m && m.two ? ' two' + (PIC_BOX[m.picBox] || '') : '')+'">' + inner + credit + (badge ? '<span class="badge">'+esc(badge)+'</span>' : '') + '</div>';
@@ -3356,7 +3356,7 @@ function workoutSwapPreviewHtml(swap,e) {
   const media=mediaList(e),m=media.find(value=>value.type==='video')||media[0];
   const candidate=swap.candidates.find(value=>value.id===e.id);
   const picture=!m?'':m.type==='video'?'<video src="'+esc(m.src)+'"'+(m.poster?' poster="'+esc(m.poster)+'"':'')+
-    ' controls muted playsinline preload="metadata" tabindex="0"></video>':'<img alt="'+esc(e.name+(m.two?': početni i završni položaj':''))+'" src="'+esc(m.src)+'">';
+    ' controls muted playsinline preload="metadata" tabindex="0"></video>':'<img alt="'+esc(e.name+(m.two?': '+(m.alt||'početni i završni položaj'):''))+'" src="'+esc(m.src)+'">';
   const steps=Array.isArray(e.steps)?e.steps:[];
   return '<div class="workout-swap-body workout-swap-preview"><h4>'+esc(e.name)+'</h4><p>'+esc(exEquip(e).join(' · '))+'</p>'+
     (picture?'<div class="workout-swap-demo">'+picture+'</div>':'<p>Nema fotografije ili snimke za ovu vježbu.</p>')+
@@ -8878,7 +8878,9 @@ function breathPageHtml(e, item, t){
   const freq = p.frequency_hr ? '<p class="breath-meta-line">' + esc(p.frequency_hr) + '</p>' : '';
   const top = sprint ? '<p class="breath-meta-line">' + esc('Otprilike svakih 30 s jedan sprint od 30–40 m bez daha, zatim hod natrag dišući slobodno. Mobitel ti za sprinteve ne treba.') + '</p>'
     : breathPatternHtml(bp) + '<p class="breath-meta-line">' + esc(Breath.num(Breath.perMin(bp)) + ' udaha u minuti. ' + (p.nose_mouth_hr || '')) + '</p>';
-  return '<div class="view workout-exercise-page breath-page" data-context="library"><div class="workout-cover-bar">' + topbar('<button class="ib" data-a="back" aria-label="Natrag">' + WorkoutView.icon('chevron-left') + '</button>', '', 'MOJ TRENING') + '</div>' +
+  // the picture on top like every other exercise page (1.26.1: drawn visuals of the player's shape and one breath)
+  const bar = '<div class="workout-cover-bar">' + topbar('<button class="ib" data-a="back" aria-label="Natrag">' + WorkoutView.icon('chevron-left') + '</button>', '', 'MOJ TRENING') + '</div>';
+  return '<div class="view workout-exercise-page breath-page" data-context="library">' + (exMedia(e) ? '<div class="workout-detail-cover">' + mediaHtml(e) + bar + '</div>' : bar) +
     '<div class="gut breath-main"><p class="breath-eyebrow">Disanje</p><h1>' + esc(e.name) + '</h1><p class="breath-goal">' + esc(p.goal_hr || '') + '</p>' +
     top + breathChoicesHtml(e, item) + practice + night + advanced +
     '<h2 class="breath-h2">Kako</h2><ol class="breath-steps">' + (p.steps_hr || e.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' + breathWhenHtml(p) + freq +

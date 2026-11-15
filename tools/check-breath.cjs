@@ -207,3 +207,23 @@ test('a workout file keeps the breathing choices: bedtime 20 min imports, 1 min 
   assert.throws(()=>draft.workoutFileDraft(file([{exId:'sporo-disanje',breath:{preset:'spavanje',min:5}}])),/Provjeri disanje/,'bedtime offers 15 or 20 min');
   assert.throws(()=>draft.workoutFileDraft(file([{exId:'sporo-disanje',breath:{min:'10'}}])),/Provjeri disanje/);
 });
+
+// 1.26.1: every breathing exercise has its drawn two-panel visual (media.js), with alt text that says what it shows,
+// and the visual is listed apart from the generated photographs in MEDIA-LICENSES.md
+test('the breathing exercises have drawn visuals with their own alt text',()=>{
+  const w={};new Function('window',fs.readFileSync(path.join(__dirname,'../media.js'),'utf8'))(w);
+  const src=JSON.parse(fs.readFileSync(path.join(__dirname,'build/media_sources.json'),'utf8')).own.images;
+  const lic=fs.readFileSync(path.join(__dirname,'../MEDIA-LICENSES.md'),'utf8');
+  const drawn=lic.slice(lic.indexOf('## Crteži napravljeni za aplikaciju'));
+  assert.ok(lic.includes('## Crteži napravljeni za aplikaciju (5)'),'a section for the drawn visuals');
+  for(const id of Object.keys(E).filter(id=>E[id].cat==='Disanje')){
+    const m=w.EXMEDIA[id];
+    assert.ok(m&&m.pic===`assets/slike/${id}.webp`&&m.thumb===`assets/thumb/${id}.webp`,id+' has a picture and a thumbnail');
+    assert.ok(fs.statSync(path.join(__dirname,'..',m.pic)).size>0&&fs.statSync(path.join(__dirname,'..',m.thumb)).size>0,id+' files exist');
+    assert.ok(src[id].drawn===true,id+' is marked drawn');
+    assert.ok(/^lijevo .+; desno .+/.test(m.alt||''),id+' alt says what the two halves show');
+    assert.doesNotMatch(m.alt,/početni|završni/,id+' alt is not the photo wording');
+    assert.ok(drawn.includes('| '+E[id].name+' | '+id+'.webp |'),id+' listed with the drawn visuals');
+  }
+  for(const [id,m] of Object.entries(w.EXMEDIA))if(E[id]&&E[id].cat!=='Disanje')assert.equal(m.alt,undefined,id+' keeps the photo alt');
+});
