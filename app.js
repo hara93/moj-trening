@@ -5429,11 +5429,8 @@ function exLoadSeries(exId, days, bounds){
   const time = h[h.length - 1].measure === 'time';
   let pts = h.filter(x => (x.measure === 'time') === time);
   const kind = runDrill(e) ? 'm' : time ? 'secs' : pts.some(x => heaviestSet(x) > 0) ? 'kg' : 'reps';
-  // a bodyweight exercise with added kg on some days: the volume is kg × reps, so only those days count; noLoad says how many
-  // trainings were left out for that, so the card never calls the rest "no value"
-  let noLoad = 0;
-  if (kind === 'kg') { const loaded = new Set(pts.filter(x => heaviestSet(x) > 0).map(x => x.at));
-    noLoad = new Set(pts.filter(x => !loaded.has(x.at)).map(x => x.at)).size; pts = pts.filter(x => heaviestSet(x) > 0); }
+  // a bodyweight exercise with added kg on some days: the volume is kg × reps, so only those days count
+  if (kind === 'kg') pts = pts.filter(x => heaviestSet(x) > 0);
   const out = [];
   pts.forEach(x => {
     const rows=HistoryModel.recordedRows(x);
@@ -5441,7 +5438,21 @@ function exLoadSeries(exId, days, bounds){
     if (!known) return;
     const v = itemLoad(x)[kind], last = out[out.length - 1];
     if (last && last.t === x.at) { last.v += v; last.xs.push(x); } else out.push({ t: x.at, v, xs: [x] }); });
-  return { kind, pts: out, noLoad, partial:all.some(incompleteRecordedDose) };
+  // every other training in the range is either known to be without load (noLoad: each item's kg recorded as 0, never an
+  // unknown kg read as 0) or has no value this chart can draw (skipped: an unknown kg, reps or set count, another measure, kg
+  // with 0 reps), so the card never calls a training it did not count "bez tereta" (1.26.0)
+  const drawn = new Set(out.map(p => p.t)), byDay = new Map();
+  all.forEach(x => { if (!drawn.has(x.at)) (byDay.get(x.at) || byDay.set(x.at, []).get(x.at)).push(x); });
+  let noLoad = 0;
+  if (kind === 'kg') byDay.forEach(xs => { if (xs.every(knownNoLoad)) noLoad++; });
+  return { kind, pts: out, noLoad, skipped: byDay.size - noLoad, partial:all.some(incompleteRecordedDose) };
+}
+// an item whose kg is recorded and 0 on every set (a bodyweight item that never had kg counts as 0; an edited-away kg does not)
+function knownNoLoad(x){
+  if (x.historyKgUnknown) return false;
+  const rows = HistoryModel.recordedRows(x), list = Object.prototype.hasOwnProperty.call(x, 'kgList');
+  if (!rows) return list ? Array.isArray(x.kgList) && x.kgList.length > 0 && x.kgList.every(v => v === 0) : !(x.kg > 0);
+  return rows.every(r => r.kg === 0 || (r.kg === null && !list));
 }
 const thou = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const dec1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -5929,16 +5940,20 @@ function exLoadCard(e, range, compact, bare, bounds){
   const sum = (compact ? e.name + ': ' : '') + LOAD_LABEL[k] + ', ' + n + ' ' + plural(n, 'trening', 'treninga', 'treninga') + ' od ' + shortDate(P2[0].t) + ' do ' + shortDate(last.t) + ': od ' + f(P2[0].v) + ' do ' + f(last.v) + (tr ? '. ' + tr.text : '') + '.';
   // "prvi trening" only for the exercise's first training ever (1.26.0); one training in a period is said as one
   const ever = new Set(historyOf(e.id, bounds?.now ?? Date.now()).map(x => x.at)).size, first = ever === 1;
-  const noLoad = sr.noLoad || 0, rest = noLoad ? (limited ? 'Ostali treninzi u razdoblju su bez tereta. ' : 'Ostali treninzi su bez tereta. ') : '';
-  const single = first ? 'prvi trening' : noLoad ? '1 trening s teretom' : limited ? '1 trening u razdoblju' : '1 trening s vrijednošću';
+  // "Ostali treninzi … su bez tereta" only when every other training was counted as one without load
+  const noLoad = sr.noLoad || 0, skipped = sr.skipped || 0, nTr = v => v + ' ' + plural(v, 'trening', 'treninga', 'treninga');
+  const rest = skipped ? (noLoad ? 'Bez tereta: ' + nTr(noLoad) + '. ' : '') + 'Bez vrijednosti koja se može usporediti: ' + nTr(skipped) + '. '
+    : noLoad ? (limited ? 'Ostali treninzi u razdoblju su bez tereta. ' : 'Ostali treninzi su bez tereta. ') : '';
+  const single = first ? 'prvi trening' : noLoad ? '1 trening s teretom' : skipped || !limited ? '1 trening s vrijednošću' : '1 trening u razdoblju';
+  const notes = [noLoad ? 'Graf prikazuje samo treninge s teretom (bez tereta: ' + noLoad + ').' : '', skipped ? 'Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (' + skipped + ').' : ''].filter(Boolean);
   const bars = P2.map((p, i) => { const val = f(p.v), gap = breakText(p, P2[i - 1]);
     return { v: p.v, date: dm(p.t), cap: dm(p.t) + ' · ' + val + gap, spoken: shortDate(p.t, true) + ' · ' + val + ' · ' + sub(p) + gap, gap: !!gap }; });
   // the trend sentence only where it says more than the % next to the number (a run of trainings, or weeks without change)
   const said = tr && (tr.k > 1 || /tjedna/.test(tr.text));
   return '<div class="lc"><div class="hd">'+title+per+'</div>' + loadHead(f(last.v), last.v, n > 1 ? P2[n - 2].v : 0, noLoad ? 'od prošlog treninga s teretom' : 'od prošlog treninga', n === 1 ? single : '') +
     (n > 1 ? BarChart.render({ bars, title: compact ? LOAD_LABEL[k] + ' po treningu' : '', label: sum + ' Odaberi stupac dodirom ili strelicama.', height: compact ? 132 : 140, restWhere: 'svi su u tablici', table: false,
-        notes: noLoad ? ['Graf prikazuje samo treninge s teretom (bez tereta: ' + noLoad + ').'] : [] })
-      : '<p class="none">' + esc(shortDate(last.t) + ' · ' + sub(last) + '. ' + (first ? 'Graf se crta od drugog treninga.' : rest + 'Graf se crta od dva treninga ' + (noLoad ? 's teretom.' : limited ? 'u razdoblju.' : 's vrijednošću.'))) + '</p>') +
+        notes })
+      : '<p class="none">' + esc(shortDate(last.t) + ' · ' + sub(last) + '. ' + (first ? 'Graf se crta od drugog treninga.' : rest + 'Graf se crta od dva treninga ' + (noLoad ? 's teretom.' : skipped || !limited ? 's vrijednošću.' : 'u razdoblju.'))) + '</p>') +
     (said ? '<div class="ins '+(tr.dir > 0 ? 'up' : tr.dir < 0 ? 'dn' : 'eq')+'"><i aria-hidden="true">'+(tr.dir > 0 ? '↗' : tr.dir < 0 ? '↘' : '→')+'</i>'+esc(tr.text)+'</div>' : '') +
     (sr.partial ? '<p class="none">U dijelu zapisa nedostaju podaci. Prikazan je poznati dio rada.</p>' : '') +
     (bare ? '' : exLoadTable(k, P2, f)) + '</div>';

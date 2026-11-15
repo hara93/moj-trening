@@ -34,6 +34,12 @@ function data() {
     if (w === 9) items.push(sets('back-squat', 3, { kg: 70, reps: 5 }), sets('bugarski', 3, { kg: 10, reps: 8, sides: true, sideCounts: [1, 1, 1] }));
     // pull-ups: six trainings, one of them with +5 kg (the volume card counts kg × reps only on that one)
     if (w >= 4) items.push(sets('pull-up', 3, { kg: w === 8 ? 5 : 0, reps: 6 + (w % 3) }));
+    // chin-ups: two trainings without kg, +10 kg with the set count unknown, +5 kg with the reps unknown, +5 kg: only the last
+    // is drawable, and the two loaded ones it cannot draw are never called "bez tereta"
+    if (w >= 4 && w <= 8) items.push(sets('chin-up', 3, [{ kg: 0, reps: 6 }, { kg: 0, reps: 7 }, { kg: 10, reps: 5, historySetsUnknown: true, setsDone: undefined, done: undefined },
+      { kg: 5, reps: 5, historyRepsUnknown: true }, { kg: 5, reps: 6 }][w - 4]));
+    // inverted rows: +10 kg every time, but one training's kg was edited to unknown: that one is not "bez tereta" either
+    if (w >= 4 && w <= 8) items.push(sets('inverted-row', 3, w === 6 ? { kg: null, historyKgUnknown: true, reps: 10 } : { kg: 10, reps: 10 }));
     backup.log.push(entry('w' + w, at, items));
     backup.log.push({ historyId: 'charts-team-' + w, kind: 'team', teamType: 'training', name: 'Klupski trening', at: at + 2 * DAY, secs: 5400, srpe: 5 });
     if (w % 2) backup.log.push({ historyId: 'charts-field-' + w, kind: 'field', refId: 'intervali-15-15', name: 'Teren', at: at + 3 * DAY, secs: 1800, srpe: 7,
@@ -220,6 +226,22 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       await loadCard.locator('[data-a="loadRange"][data-v="sve"]').click();
       assert.match(await page.locator('.view .lc').first().innerText(), /Ostali treninzi su bez tereta\. Graf se crta od dva treninga s teretom\./);
       assert.doesNotMatch(await page.locator('.view .lc').first().innerText(), /u razdoblju/, 'Sve has no period');
+      await act(page, 'back');
+      // a training with kg whose set count or reps are unknown is not "bez tereta", and "Ostali" is said only when it is true
+      await act(page, 'exerciseLoad', { id: 'chin-up' });
+      const chin = page.locator('.view .lc').first();
+      await chin.locator('[data-a="loadRange"][data-v="sve"]').click();
+      const chinText = (await page.locator('.view .lc').first().innerText()).replace(/\u00a0/g, ' ');
+      assert.match(chinText, /1 trening s teretom/);
+      assert.match(chinText, /Bez tereta: 2 treninga\. Bez vrijednosti koja se može usporediti: 2 treninga\. Graf se crta od dva treninga s teretom\./);
+      assert.doesNotMatch(chinText, /Ostali treninzi/);
+      await act(page, 'back');
+      // an edited-away kg is not read as 0 kg
+      await act(page, 'exerciseLoad', { id: 'inverted-row' });
+      const rowText = await page.locator('.view .lc').first().innerText();
+      assert.equal(await page.locator('.view .lc .bc-bar').count(), 4);
+      assert.match(rowText, /Graf ne prikazuje treninge bez vrijednosti koja se može usporediti \(1\)\./);
+      assert.doesNotMatch(rowText, /bez tereta/i);
       await act(page, 'loadRange', { v: '3' }); await act(page, 'back');
 
       // ---- Napredak: Izvedba is never empty while the kg rises (the newest deadlift is the first at 110 kg) ----
