@@ -2343,10 +2343,13 @@ function workoutToolbarHtml(s,c) {
 }
 // Dodaj seriju and Ukloni seriju side by side. Ukloni removes the last set only, and only when it is still
 // open: never the last remaining set, a done or started set in a live training, or while a replacement is pending.
+// In a training one set still to do must remain: removing the last open one would close the exercise, and then
+// Dodaj seriju could not bring it back (skipping it in the player is the way to end an exercise early).
 function workoutCanRemoveSet(s,c){
   const item=c?.items[s?.j];if(!item||c.program&&!c.live||s.pendingReplacement)return false;
-  const sets=item.sets||1,guard=c.live?PlayerDose.locks(P,s.j):null;
-  return sets>1&&!guard?.closed&&sets>(guard?guard.minSets:1);
+  const sets=item.sets||1;if(sets<2)return false;if(!c.live)return true;
+  const guard=PlayerDose.locks(P,s.j);
+  return !guard.closed&&sets>guard.minSets&&Array.from({length:sets-1},(_,i)=>i+1).some(n=>!guard.locked.includes(n));
 }
 function workoutAddSetHtml(s,c){
   if(c.program&&!c.live)return '';
