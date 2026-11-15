@@ -2355,7 +2355,7 @@ function workoutAddSetHtml(s,c){
   if(c.program&&!c.live)return '';
   const item=c.items[s.j],closed=c.live&&PlayerDose.locks(P,s.j).closed,full=item.sets>=20,last=item.sets||1;
   return '<div class="workout-set-actions"><button type="button" class="workout-add-set" data-a="workoutAddSet" data-j="'+s.j+'"'+(closed||full||s.pendingReplacement?' disabled':'')+(full?' title="Najviše 20 serija"':'')+'>'+I.plus+'Dodaj seriju</button>'+
-    '<button type="button" class="workout-remove-set" data-a="workoutRemoveSet" data-j="'+s.j+'" aria-label="Ukloni zadnju seriju ('+last+'.)"'+(workoutCanRemoveSet(s,c)?'':' disabled')+'>'+I.minus+'Ukloni seriju</button></div>';
+    '<button type="button" class="workout-remove-set" data-a="workoutRemoveSet" data-j="'+s.j+'" aria-label="Ukloni seriju '+last+' (zadnju)"'+(workoutCanRemoveSet(s,c)?'':' disabled')+'>'+I.minus+'Ukloni seriju</button></div>';
 }
 function workoutPrescriptionHtml(s,c) {
   const item=c.items[s.j],timed=item.measure==='time',key=timed?'targetSir':'targetRir',value=item[key],max=timed?40:10;

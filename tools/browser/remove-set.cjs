@@ -47,6 +47,12 @@ async function closeExercise(p){await p.keyboard.press('Escape');await detail(p)
 async function edit(p,set,key,value){await row(p,set,key).fill(String(value));await row(p,set,key).press('Tab');}
 async function shot(p,name,width){await p.screenshot({path:path.join(artifacts,'remove-set-'+engine+'-'+name+'-'+width+'.png')});}
 async function untouched(p,before){const d=await store(p);assert.deepEqual(d.protocols,before.protocols);assert.deepEqual(d.exercises,before.exercises);assert.deepEqual(d.log,before.log);}
+// WCAG 2.5.3: the spoken name starts with the visible text, so "Dodirni Ukloni seriju" finds it; the number says which
+async function named(p,n){
+  const text=await remove(p).innerText(),name=await remove(p).getAttribute('aria-label');
+  assert.equal(name,'Ukloni seriju '+n+' (zadnju)');assert.ok(name.startsWith(text),'the name starts with the visible text: '+name);
+  assert.equal(await p.getByRole('button',{name:'Ukloni seriju '+n+' (zadnju)',exact:true}).count(),1,'the accessible name says which set');
+}
 async function announced(p,text){await p.waitForFunction(t=>document.getElementById('breath-live')?.textContent===t,text);}
 
 // the two buttons: one row, equal, ≥ 44 px, ≥ 13 px text, inside the gutter, clear of the sticky Start bar; no
@@ -85,21 +91,20 @@ async function preview(p,width){
   await openProtocol(p);const before=await store(p);
   await exercise(p,0);assert.equal(await rows(p).count(),3);
   assert.equal(await remove(p).innerText(),'Ukloni seriju');
-  assert.equal(await remove(p).getAttribute('aria-label'),'Ukloni zadnju seriju (3.)');
-  assert.equal(await p.getByRole('button',{name:'Ukloni zadnju seriju (3.)',exact:true}).count(),1,'the accessible name says which set');
+  await named(p,3);
   assert.equal(await remove(p).isEnabled(),true);
   const threeSets=await layout(p,width,width+'px three sets');await shot(p,'three-sets',width);
 
   // add two, type into the rows, remove one: the right count and every other value unchanged
   await edit(p,1,'reps',11);await edit(p,2,'kg',57);
   await add(p).click();await add(p).click();assert.equal(await rows(p).count(),5);
-  assert.equal(await remove(p).getAttribute('aria-label'),'Ukloni zadnju seriju (5.)');
+  await named(p,5);
   // a direct tap from a focused field commits the field first, like Dodaj seriju
   await row(p,4,'kg').fill('70');await remove(p).click();
   assert.equal(await rows(p).count(),4);
   assert.deepEqual(await values(p,'reps'),['11','10','8','8']);
   assert.deepEqual(await values(p,'kg'),['50','57','60','70']);
-  assert.equal(await remove(p).getAttribute('aria-label'),'Ukloni zadnju seriju (4.)');
+  await named(p,4);
   assert.equal(await focused(p),'workoutRemoveSet','the focus stays on Ukloni seriju');
   await announced(p,'Serija 5 uklonjena');
   await untouched(p,before);assert.equal(await player(p),null,'a preview edit starts nothing');
@@ -112,7 +117,7 @@ async function preview(p,width){
   // down to one: disabled, the focus moves to Dodaj seriju
   for(const left of [3,2,1]){await remove(p).click();assert.equal(await rows(p).count(),left);}
   assert.equal(await remove(p).isDisabled(),true,'the last remaining set cannot be removed');
-  assert.equal(await remove(p).getAttribute('aria-label'),'Ukloni zadnju seriju (1.)');
+  await named(p,1);
   assert.equal(await focused(p),'workoutAddSet','with Ukloni disabled the focus moves to Dodaj seriju');
   assert.deepEqual(await values(p,'reps'),['11']);assert.deepEqual(await values(p,'kg'),['50']);
   const oneSet=await layout(p,width,width+'px one set');await shot(p,'one-set',width);
