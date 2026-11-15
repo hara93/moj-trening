@@ -135,27 +135,11 @@
     });
     return out.sort(function(a,b){return b.currentAt-a.currentAt||a.id.localeCompare(b.id);}).slice(0,3);
   }
-  function exerciseTrend(input){
-    input=plain(input)?input:{};
-    var id=input.exerciseId;
-    if(!validTime(input.now)||!text(id)||!plain(input.exercises)||!own(input.exercises,id))return null;
-    var rows=records(input.log,input.now);
-    if(finite(input.from))rows=rows.filter(function(row){return row.entry.at>=input.from;});
-    var history=observations(rows,{[id]:input.exercises[id]}).get(id)||[],match=latestComparable(history,id);
-    if(!match)return null;
-    var points=[];
-    history.forEach(function(observation){
-      var row=observation.sets.get(match.set.key),at=observation.entry.at,last=points[points.length-1];
-      if(!row||last&&last.at===at)return;
-      points.push({at:at,value:row.quantity,sessionId:text(observation.entry.historyId),reserve:row.reserve});
-    });
-    return freeze(Object.assign(match.comparison,{kg:match.set.kg,sides:match.set.sides,points:points.reverse()}));
-  }
   function summarize(input){
     input=plain(input)?input:{};
     if(!validTime(input.now))return freeze({comparisons:[],weeks:[]});
     var rows=records(input.log,input.now),exercises=plain(input.exercises)?input.exercises:{};
     return freeze({comparisons:comparisons(rows,exercises),weeks:weeks(rows,input.now)});
   }
-  return Object.freeze({version:1,summarize:summarize,exerciseTrend:exerciseTrend});
+  return Object.freeze({version:1,summarize:summarize});
 });
