@@ -7,6 +7,7 @@ const I = {
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5l7.5 7.5L9 19.5"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>',
+  minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12h16"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
   heartF:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -2340,10 +2341,18 @@ function workoutToolbarHtml(s,c) {
   return '<div class="workout-tools workout-tools-four"><button type="button" data-a="workoutEquipment" data-j="'+s.j+'" aria-expanded="'+!!s.equipmentMenu+'">'+esc(equipment)+' '+WorkoutView.icon('chevrons-up-down')+'</button><button type="button" data-a="'+(canUndo?'workoutUndoSwap':'workoutSwap')+'" data-j="'+s.j+'"'+(!workoutCanSwap(c,s.j)?' disabled':'')+'>'+WorkoutView.icon('shuffle')+'<span>'+(canUndo?'Vrati vježbu':'Zamjena')+'</span></button><button type="button" data-a="workoutHistory" data-j="'+s.j+'">'+WorkoutView.icon('notebook-text')+'<span>Povijest</span></button><button type="button" data-a="workoutTrends" data-j="'+s.j+'">'+WorkoutView.icon('chart-no-axes-combined')+'<span>Trendovi</span></button></div>'+
     (s.equipmentMenu?'<section class="workout-equipment-menu" aria-label="Rekviziti za ovu vježbu"><p>Odaberi rekvizit</p><button type="button" class="workout-equipment-option" data-a="workoutEquipmentClose" aria-pressed="true">'+esc(equipment)+' · '+esc(e.name)+' ✓</button>'+workoutEquipmentVariants(item).map(candidate=>'<button type="button" class="workout-equipment-option" data-a="workoutQuickCandidate" data-id="'+esc(candidate.id)+'"'+(!workoutCanSwap(c,s.j)?' disabled':'')+'><span class="workout-thumb">'+thumbHtml(S.ex[candidate.id])+'</span><span>'+esc(candidate.equipment.includes('Bučice')?'Bučice':candidate.equipment.join(' · '))+'<small>'+esc(candidate.name)+'</small></span></button>').join('')+(!workoutEquipmentVariants(item).length?'<p>Nema druge izravne varijante za ovu vježbu.</p>':!workoutCanSwap(c,s.j)?'<p>Rekvizit se mijenja prije početka vježbe.</p>':'')+'</section>':'');
 }
+// Dodaj seriju and Ukloni seriju side by side. Ukloni removes the last set only, and only when it is still
+// open: never the last remaining set, a done or started set in a live training, or while a replacement is pending.
+function workoutCanRemoveSet(s,c){
+  const item=c?.items[s?.j];if(!item||c.program&&!c.live||s.pendingReplacement)return false;
+  const sets=item.sets||1,guard=c.live?PlayerDose.locks(P,s.j):null;
+  return sets>1&&!guard?.closed&&sets>(guard?guard.minSets:1);
+}
 function workoutAddSetHtml(s,c){
   if(c.program&&!c.live)return '';
-  const item=c.items[s.j],closed=c.live&&PlayerDose.locks(P,s.j).closed,full=item.sets>=20;
-  return '<button type="button" class="workout-add-set" data-a="workoutAddSet" data-j="'+s.j+'"'+(closed||full||s.pendingReplacement?' disabled':'')+(full?' title="Najviše 20 serija"':'')+'>'+I.plus+'Dodaj seriju</button>';
+  const item=c.items[s.j],closed=c.live&&PlayerDose.locks(P,s.j).closed,full=item.sets>=20,last=item.sets||1;
+  return '<div class="workout-set-actions"><button type="button" class="workout-add-set" data-a="workoutAddSet" data-j="'+s.j+'"'+(closed||full||s.pendingReplacement?' disabled':'')+(full?' title="Najviše 20 serija"':'')+'>'+I.plus+'Dodaj seriju</button>'+
+    '<button type="button" class="workout-remove-set" data-a="workoutRemoveSet" data-j="'+s.j+'" aria-label="Ukloni zadnju seriju ('+last+'.)"'+(workoutCanRemoveSet(s,c)?'':' disabled')+'>'+I.minus+'Ukloni seriju</button></div>';
 }
 function workoutPrescriptionHtml(s,c) {
   const item=c.items[s.j],timed=item.measure==='time',key=timed?'targetSir':'targetRir',value=item[key],max=timed?40:10;
@@ -7119,6 +7128,26 @@ const A = {
     render();
     (app.querySelector('.workout-fullscreen')||app).querySelector('.workout-exercise-page [data-a="workoutAddSet"]')?.scrollIntoView({block:'nearest',behavior:stillMotion()?'auto':'smooth'});
   },
+  // the mirror of workoutAddSet: the same guards and the same unknown-weight handling; the other sets keep their values
+  workoutRemoveSet: d => {
+    const s=workoutState(Number(d.j)||0),c=workoutContext(s),item=c?.items[s?.j];
+    if(!item||c.program&&!c.live||s.pendingReplacement)return;
+    if(!workoutValid(s,c)){toast('Podaci su promijenjeni. Ponovno otvori trening.',true);return;}
+    if(!workoutCanRemoveSet(s,c))return;
+    const sets=item.sets||1,kind=startLoadDescription(item.exId)?.kind,prepared=c.live?item:{...item,kgList:Array.from({length:sets},(_,i)=>StartingLoad.missingSet(item,i,kind)?null:PlayerDose.at(item,i+1).kg)};
+    const result=PlayerDose.editItem(prepared,{sets:sets-1},c.live?PlayerDose.locks(P,s.j):{allowMissingWeight:true});
+    if(!result.ok){toast(result.error,true);return;}
+    const items=c.items.slice();items[s.j]=result.item;
+    const error=workoutCommitItems(s,items);if(error){toast(error,true);return;}
+    // a typed but uncommitted value of the removed row must not come back when a set is added again
+    if(S.workoutRaw)['reps','kg','sec','rir','sir'].forEach(field=>delete S.workoutRaw[workoutRawKey(s,sets,field)]);
+    render();
+    const page=(app.querySelector('.workout-fullscreen')||app).querySelector('.workout-exercise-page');
+    const remove=page?.querySelector('[data-a="workoutRemoveSet"]'),next=remove&&!remove.disabled?remove:page?.querySelector('[data-a="workoutAddSet"]');
+    next?.focus({preventScroll:true});next?.scrollIntoView({block:'nearest',behavior:stillMotion()?'auto':'smooth'});
+    // once, in the one polite live region; emptied first so the same sentence after Dodaj seriju is spoken again
+    breathLive('');setTimeout(()=>breathLive('Serija '+sets+' uklonjena'),100);
+  },
   workoutTarget: d => {
     const s=workoutState(Number(d.j)||0),c=workoutContext(s);if(!c||c.live||c.program)return;
     if(!workoutValid(s,c)){toast('Podaci su promijenjeni. Ponovno otvori trening.',true);return;}
@@ -8024,7 +8053,7 @@ app.addEventListener('click', ev => {
     const input=document.activeElement;
     if(el.closest('.workout-exercise-page')&&input?.classList?.contains('workout-set-input')){
       const committed=workoutInlineChange(input);
-      if(!committed&&['workoutEdit','workoutAddSet','workoutStart','playEx','startPr'].includes(el.dataset.a))return;
+      if(!committed&&['workoutEdit','workoutAddSet','workoutRemoveSet','workoutStart','playEx','startPr'].includes(el.dataset.a))return;
     }
     fn(Object.assign({}, el.dataset), el, ev);
   }
