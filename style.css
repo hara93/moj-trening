@@ -520,14 +520,14 @@ table.kg td.on{color:var(--accent-text);font-weight:700}
 .lc .none{margin:8px 0 4px;font-size:14px;line-height:20px;color:var(--text-2)}
 .per{display:flex;gap:2px;background:var(--surface-2);border-radius:10px;padding:3px;flex:none}
 /* the period chips look 30 px tall but take taps over 44 px (the pill is drawn by ::before) */
-.per button{position:relative;isolation:isolate;height:44px;margin:-7px 0;min-width:44px;border:0;background:transparent;color:var(--text-2);font-size:12px;font-weight:600;padding:0 8px}
+.per button{position:relative;isolation:isolate;height:44px;margin:-7px 0;min-width:44px;border:0;background:transparent;color:var(--text-2);font-size:13px;font-weight:600;padding:0 8px}
 .per button::before{content:"";position:absolute;inset:7px 0;border-radius:8px;z-index:-1}
 .per button[aria-pressed="true"]{color:var(--text)}
 .per button[aria-pressed="true"]::before{background:var(--bg)}
 .hv{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}
 .hv .v{font-size:32px;font-weight:650;letter-spacing:-.5px}
-.hv .vs{font-size:12.5px;color:var(--text-2)}
-.pill{display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:8px}
+.hv .vs{font-size:13px;color:var(--text-2)}
+.pill{display:inline-flex;align-items:center;font-size:13px;font-weight:700;padding:3px 8px;border-radius:8px}
 .pill.up{background:rgba(128,166,236,.14);color:var(--accent-text)}
 .pill.dn{background:rgba(255,194,122,.12);color:#FFC27A}
 .pill.eq{background:var(--surface-2);color:var(--text-2)}
@@ -535,7 +535,7 @@ table.kg td.on{color:var(--accent-text);font-weight:700}
 .ins i{flex:none;width:22px;height:22px;border-radius:7px;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
 .ins.up i{background:rgba(128,166,236,.14);color:var(--accent-text)}
 .ins.dn i,.ins.eq i{background:rgba(255,194,122,.12);color:#FFC27A}
-.lg2{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:8px}
+.lg2{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text-2);margin-top:8px}
 .lg2 span{display:inline-flex;align-items:center;gap:6px}
 .lg2 i,.zl i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 .lg2 .k1{background:#1F9B8E} .lg2 .k2{background:#C8761F}
@@ -543,7 +543,7 @@ table.kg td.on{color:var(--accent-text);font-weight:700}
 .ltab summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:var(--accent-text);font-weight:600}
 .ltab table{width:100%;border-collapse:collapse;margin-top:4px}
 .ltab th,.ltab td{text-align:left;padding:6px 0;border-top:1px solid var(--border);font-weight:500}
-.ltab th{color:var(--text-2);font-size:12px}
+.ltab th{color:var(--text-2);font-size:13px}
 .ltab td{color:var(--text-body)}
 .ltab td + td,.ltab th + th{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
 .lc.hist{padding-top:4px;padding-bottom:4px}

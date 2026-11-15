@@ -65,7 +65,7 @@ async function smallWords(page, selector) {
       const own = Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
       if (!own) continue;
       const size = parseFloat(getComputedStyle(e).fontSize);
-      if (e.closest('.bc-grid,.bc-dates,.bc-mark')) { if (size < 11) out.push('numeral ' + size + ' ' + e.textContent.trim()); continue; }
+      if (e.closest('.bc-grid b,.bc-dates,.bc-mark')) { if (size < 11) out.push('numeral ' + size + ' ' + e.textContent.trim()); continue; }
       if (size < 13) out.push(String(e.className) + ' ' + size + 'px "' + e.textContent.trim().slice(0, 24) + '"');
     }
     return out;
@@ -242,6 +242,10 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.equal(await page.locator('.view .lc .bc-bar').count(), 4);
       assert.match(rowText, /Graf ne prikazuje treninge bez vrijednosti koja se može usporediti \(1\)\./);
       assert.doesNotMatch(rowText, /bez tereta/i);
+      // the card's words (period, pill, compared-with, table headers) are at least 13 px and fit
+      await page.locator('.view .lc .ltab > summary').first().click();
+      assert.deepEqual(await smallWords(page, '.view .lc:not(.hist)'), [], 'Opterećenje card words are at least 13 px');
+      await noOverflow(page, 'opterećenje ' + tag);
       await act(page, 'loadRange', { v: '3' }); await act(page, 'back');
 
       // ---- Napredak: Izvedba is never empty while the kg rises (the newest deadlift is the first at 110 kg) ----
@@ -249,6 +253,12 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       const main = page.locator('.pg-main-card');
       await main.locator('[data-topic="choose"]').click();
       await page.locator('#progress-info [data-a="progressExercise"][data-id="deadlift"]').click();
+      // Količina rada: the same card in Napredak, its words at least 13 px
+      await main.locator('[data-a="progressMetric"][data-v="volume"]').click();
+      await main.locator('.lc .ltab > summary').first().click();
+      assert.ok(await main.locator('.lc .pill').count(), 'the change pill shows');
+      assert.deepEqual(await smallWords(page, '.pg-main-card .lc'), [], 'Količina rada words are at least 13 px');
+      await noOverflow(page, 'količina rada ' + tag);
       await main.locator('[data-a="progressMetric"][data-v="performance"]').click();
       assert.equal(await main.locator('.xt .bc-bar').count(), 8);
       assert.equal(await main.locator('.pg-main-empty').count(), 0);
@@ -325,7 +335,8 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
         assert.equal(await chart.locator('.bc-avg b').evaluate(b => { const avg = b.parentNode; avg.style.pointerEvents = 'auto'; const r = b.getBoundingClientRect();
           const hits = [.2, .5, .8].map(f => { const e = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2); return e ? (avg.contains(e) ? 'ok' : String(e.className)) : 'none'; }); avg.style.pointerEvents = ''; return hits.join(','); }), 'ok,ok,ok', 'the average label is on top');
       }
-      assert.deepEqual(await smallWords(page, '#progress-info #pg-load .bc'), [], 'Tjedno opterećenje words are at least 13 px');
+      for (const summary of await page.locator('#progress-info #pg-load .ltab > summary').all()) await summary.click();
+      assert.deepEqual(await smallWords(page, '#progress-info #pg-load'), [], 'Tjedno opterećenje words (legend, pills, tables) are at least 13 px');
       assert.ok(await metres.locator('.bc-seg.bt1').count() && await metres.locator('.bc-seg.bt2').count(), 'metres keep their mint/amber split');
       assert.deepEqual([await vl.locator('.bc-grid i').innerText(), await metres.locator('.bc-grid i').innerText()], ['kg', 'm'], 'the axes say their unit');
       assert.match(await metres.locator('.bc-cap p').textContent(), /\d\u00a0k?m · brzo [\d,.]+\u00a0k?m/, 'a number keeps its unit on the same line');

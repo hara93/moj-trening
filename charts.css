@@ -1,6 +1,6 @@
 /* 1.26.0: the one bar chart (bar-chart.js) and the exercise trend card (exercise-trend.js). App colours only: the Moj pregled
    day-bar blue (#92B8FC → #477CD5), --accent-text for a rise, the existing "down" amber #FFC27A, and Tjedno opterećenje's own
-   mint/amber split. Figtree numerals. Words ≥ 13 px; only axis and date numerals are 11 px (the 1.24.1 rule).
+   mint/amber split. Figtree numerals. Words ≥ 13 px, the axis unit too; only axis and date numerals are 11 px (the 1.24.1 rule).
    The value over a bar is 13 px (Ritam aktivnosti); Napor treninga's per-bin values stay 11 px as before 1.26.0, so four
    digits and a * fit a 39 px bin. */
 .bc{--bc-top:#92B8FC;--bc-bottom:#477CD5;--bc-ring-gap:var(--surface);--bc-cap:var(--surface-2);--bc-h:150px;margin:14px 0 0;min-width:0;font-family:var(--font);color:var(--text)}
@@ -13,7 +13,7 @@
 .bc-grid span::before{content:"";position:absolute;left:0;right:40px;border-top:1px dashed rgba(164,170,180,.24)}
 .bc-grid span:first-child::before{border-top-style:solid;border-top-color:rgba(164,170,180,.42)}
 .bc-grid b{position:absolute;right:0;top:-7px;width:36px;line-height:14px;text-align:right;font-size:11px;font-weight:500;color:var(--text-2);font-variant-numeric:tabular-nums}
-.bc-grid i{position:absolute;right:0;top:-24px;width:36px;line-height:14px;text-align:right;font-style:normal;font-size:11px;color:var(--text-2)}
+.bc-grid i{position:absolute;right:0;top:-25px;width:40px;line-height:16px;text-align:right;font-style:normal;font-size:13px;color:var(--text-2);white-space:nowrap}
 .bc-bars{position:absolute;inset:0 40px 0 0;display:flex}
 .bc-bar{position:relative;flex:1;min-width:0;height:100%;display:block;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button.bc-bar{cursor:pointer}
