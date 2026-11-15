@@ -2351,6 +2351,8 @@ function workoutCanRemoveSet(s,c){
   const guard=PlayerDose.locks(P,s.j);
   return !guard.closed&&sets>guard.minSets&&Array.from({length:sets-1},(_,i)=>i+1).some(n=>!guard.locked.includes(n));
 }
+// 'j:set' of the row Ukloni seriju would remove (the last one)
+function workoutRemovedRow(d){const s=workoutState(Number(d.j)||0),item=workoutContext(s)?.items[s?.j];return item?s.j+':'+(item.sets||1):'';}
 function workoutAddSetHtml(s,c){
   if(c.program&&!c.live)return '';
   const item=c.items[s.j],closed=c.live&&PlayerDose.locks(P,s.j).closed,full=item.sets>=20,last=item.sets||1;
@@ -7144,6 +7146,7 @@ const A = {
     const error=workoutCommitItems(s,items);if(error){toast(error,true);return;}
     // a typed but uncommitted value of the removed row must not come back when a set is added again
     if(S.workoutRaw)['reps','kg','sec','rir','sir'].forEach(field=>delete S.workoutRaw[workoutRawKey(s,sets,field)]);
+    if(S.sheet?.kind==='workoutExercise')delete S.sheet.error;   // as after a committed field: an old field error may be about the removed row
     render();
     const page=(app.querySelector('.workout-fullscreen')||app).querySelector('.workout-exercise-page');
     const remove=page?.querySelector('[data-a="workoutRemoveSet"]'),next=remove&&!remove.disabled?remove:page?.querySelector('[data-a="workoutAddSet"]');
@@ -8055,7 +8058,9 @@ app.addEventListener('click', ev => {
     ev.preventDefault();
     const input=document.activeElement;
     if(el.closest('.workout-exercise-page')&&input?.classList?.contains('workout-set-input')){
-      const committed=workoutInlineChange(input);
+      // a field in the very row Ukloni seriju removes is not committed: that row and its typed value go away
+      const dropped=el.dataset.a==='workoutRemoveSet'&&workoutRemovedRow(el.dataset)===input.dataset.j+':'+input.dataset.set;
+      const committed=dropped||workoutInlineChange(input);
       if(!committed&&['workoutEdit','workoutAddSet','workoutRemoveSet','workoutStart','playEx','startPr'].includes(el.dataset.a))return;
     }
     fn(Object.assign({}, el.dataset), el, ev);

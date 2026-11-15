@@ -114,8 +114,21 @@ async function preview(p,width){
   assert.equal(await rows(p).count(),4,'invalid input cannot remove a row');
   await edit(p,2,'reps',10);
 
+  // a blank or invalid value in the row being removed does not block its own removal: that row goes away
+  const blank='Upiši broj ponavljanja ili sekundi.',note=async()=>(await detail(p).innerText()).includes(blank);
+  await row(p,4,'reps').fill('');await remove(p).click();
+  assert.equal(await rows(p).count(),3,'a blank field in the removed row does not block it');
+  assert.equal(await note(p),false,'no field error for the removed row');
+  assert.notEqual(await p.evaluate(()=>document.querySelector('.toast')?.textContent||''),blank,'no error toast for the removed row');
+  assert.deepEqual(await values(p,'reps'),['11','10','8']);assert.deepEqual(await values(p,'kg'),['50','57','60']);
+  // committed first (Tab): the error it raised is about the row that goes, so it goes with it
+  await edit(p,3,'reps','');assert.equal(await row(p,3,'reps').getAttribute('aria-invalid'),'true');
+  await remove(p).click();assert.equal(await rows(p).count(),2);
+  assert.equal(await note(p),false,'the removed row\'s field error does not stay on the page');
+  assert.deepEqual(await values(p,'reps'),['11','10']);
+
   // down to one: disabled, the focus moves to Dodaj seriju
-  for(const left of [3,2,1]){await remove(p).click();assert.equal(await rows(p).count(),left);}
+  await remove(p).click();assert.equal(await rows(p).count(),1);
   assert.equal(await remove(p).isDisabled(),true,'the last remaining set cannot be removed');
   await named(p,1);
   assert.equal(await focused(p),'workoutAddSet','with Ukloni disabled the focus moves to Dodaj seriju');
