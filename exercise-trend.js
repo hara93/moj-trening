@@ -48,7 +48,10 @@
       if (!s) { s = { at: x.at, measure: x.measure, items: 0, rows: [], part: [], sides: false, e1: 0, load: { kg: 0, reps: 0, secs: 0, m: 0, hsr: 0 } }; by.set(x.at, s); out.push(s); }
       var full = x.sides ? 2 : 1, L = o.loadOf ? o.loadOf(x) || {} : {}, e = o.e1Of ? o.e1Of(x) : null;
       s.items++; s.sides = s.sides || !!x.sides;
-      ((o.rowsOf ? o.rowsOf(x) : null) || []).forEach(function (r) { if (r.sides === full) s.rows.push(r); else if (r.sides > 0) s.part.push(r); });
+      var xr = (o.rowsOf ? o.rowsOf(x) : null) || [];
+      // an unknown kg (edited away, or a gap in a kg list) is not 0 kg: such a training is never counted as one without load
+      if (x.historyKgUnknown || (Object.prototype.hasOwnProperty.call(x, 'kgList') && xr.some(function (r) { return r.kg === null; }))) s.kgGap = true;
+      xr.forEach(function (r) { if (r.sides === full) s.rows.push(r); else if (r.sides > 0) s.part.push(r); });
       for (var k in s.load) s.load[k] += L[k] || 0;
       if (e && e.v > s.e1) s.e1 = e.v;
     });
@@ -142,7 +145,7 @@
     // the hero and the change: the best in the hero; the change is the latest comparable training against the first one
     var pts = list.map(function (s) { return { s: s, t: s.at, b: best(t, s) }; }).filter(function (p) { return p.b; });
     var left = list.filter(function (s) { return !best(t, s); });
-    var noKg = t === 'weight' ? left.filter(function (s) { return s.rows.some(function (r) { return r.reps > 0 && !(r.kg > 0); }); }).length : 0;
+    var noKg = t === 'weight' ? left.filter(function (s) { return !s.kgGap && s.rows.some(function (r) { return r.reps > 0 && !(r.kg > 0); }); }).length : 0;
     // a recorded 0 is a value, not a missing one; trainings the list never had (an unknown set count, one side only, another
     // measure) are counted from inPeriod
     var secK = ['hold', 'carry', 'timed', 'calm'].indexOf(t) !== -1, zero = left.filter(function (s) { return s.rows.every(function (r) { return (secK ? r.sec : r.reps) === 0; }); }).length;
@@ -207,7 +210,8 @@
     }
     if (pts.length === 1 && t !== 'calm') {
       vm.change = null; vm.bars = [];
-      vm.calm = n === 1 ? one() : noKg ? 'Samo jedan trening s teretom. ' + leftNotes[0] : ('Samo jedan trening ima vrijednost za graf. ' + leftNotes.filter(Boolean).join(' ')).trim();
+      // "s teretom" only when every training left out was one without load; otherwise every note is said
+      vm.calm = n === 1 ? one() : (((noKg && !zero && !other) ? 'Samo jedan trening s teretom. ' : 'Samo jedan trening ima vrijednost za graf. ') + leftNotes.filter(Boolean).join(' ')).trim();
     }
     // four true tiles per type; labels that read right with any number
     var canE1 = t === 'weight' && !!ex.kg && ex.cat !== 'Eksplozivnost' && ex.cat !== 'Kondicija';

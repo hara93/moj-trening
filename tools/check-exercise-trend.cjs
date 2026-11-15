@@ -104,6 +104,18 @@ test('a recorded 0 is a value: the note says 0 ponavljanja, not "bez zabilježen
   assert.ok(!bw.chartNotes.some(t=>/bez zabilježene vrijednosti/.test(t)));
 });
 
+test('one loaded training: "s teretom" only when every training left out had no load; every note is said; an unknown kg is not 0 kg',()=>{
+  // 0 kg × 8, 60 kg × 0, 60 kg with the set count unknown, 60 kg × 5: two of the left-out trainings had 60 kg
+  const mixed=model(BAR,[lift(0,0,8),lift(1,60,5,{repsList:[0,0,0]}),lift(2,60,5,{historySetsUnknown:true,setsDone:undefined}),lift(3,60,5)]);
+  assert.equal(mixed.calm,'Samo jedan trening ima vrijednost za graf. Graf ne prikazuje treninge bez tereta (1). Graf ne prikazuje treninge s 0 ponavljanja (1). Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (1).');
+  assert.equal(model(BAR,[lift(0,0,8),lift(3,60,5)]).calm,'Samo jedan trening s teretom. Graf ne prikazuje treninge bez tereta (1).');
+  // a kg edited to unknown (or a gap in the kg list) is counted as no comparable value, never as "bez tereta"
+  const gone=model(BAR,[lift(0,null,8,{historyKgUnknown:true}),lift(1,60,5,{kgList:[60,null,60]}),lift(2,60,5),lift(3,70,5)]);
+  assert.ok(!gone.chartNotes.some(t=>/bez tereta/.test(t)),gone.chartNotes.join(' | '));
+  const one=model(BAR,[lift(0,null,8,{historyKgUnknown:true}),lift(3,60,5)]);
+  assert.equal(one.calm,'Samo jedan trening ima vrijednost za graf. Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (1).');
+});
+
 test('the metric follows the exercise type',()=>{
   // bodyweight: most reps in one set; added kg is context, reps compare only at the same added kg; no 1RM
   const bw=model({cat:'Snaga',kg:''},[lift(0,0,12),lift(1,10,8),lift(2,0,15)]);
