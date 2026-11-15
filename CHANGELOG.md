@@ -1,5 +1,17 @@
 # Promjene
 
+## 1.26.0 — 15. 11. 2026.
+
+- **Jedan stil grafova u cijeloj aplikaciji:** zaobljeni plavi stupci, mirna mreža i brojevi osi desno. Dodir ili ‹ › odabere stupac i ispod piše njegova vrijednost i datum. Najviše 8 stupaca, ostalo je u tablici.
+- **Trendovi vježbe:**
+  - Gore je najbolja izvedba (npr. 60 kg × 8) i stvarna promjena, samo kad se treninzi mogu usporediti.
+  - Razdoblje **1 mj. / 3 mj. / Sve** s brojem treninga.
+  - Četiri pločice, uz **Proc. 1RM** za vježbe s teretom, i tablica treninga.
+  - Mjera ovisi o vrsti vježbe: najviše ponavljanja, najdulje držanje, metri ili sprintevi. Mirno disanje ima kratak sažetak bez grafa.
+- **Napredak, Izvedba:** najbolja serija po treningu. Graf više nije prazan kad kilaža raste, a promjena može biti i pad.
+- **Na istom grafu su i** Opterećenje na stranici vježbe, Količina rada, Napor treninga, Ritam aktivnosti i Tjedno opterećenje, sa svojim oznakama i detaljima dana.
+- **Ispravci:** vježbe na vrijeme s teretom više ne pišu "ponavljanja u seriji". "Prvi trening" piše samo za stvarno prvi trening. Ista vježba dvaput u treningu broji se kao jedan trening. "Bez tereta" piše samo za treninge sa zabilježenih 0 kg. Tekst u grafovima je najmanje 13 px. Naslov prozora u Napretku više ne prekriva odskrolani tekst.
+
 ## 1.25.0 — 14. 11. 2026.
 
 - **Vježbe disanja, nova kategorija Disanje u knjižnici:**
