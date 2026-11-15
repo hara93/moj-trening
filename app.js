@@ -5947,7 +5947,7 @@ function exLoadCard(e, range, compact, bare, bounds){
   const single = first ? 'prvi trening' : noLoad ? '1 trening s teretom' : skipped || !limited ? '1 trening s vrijednošću' : '1 trening u razdoblju';
   const notes = [noLoad ? 'Graf prikazuje samo treninge s teretom (bez tereta: ' + noLoad + ').' : '', skipped ? 'Graf ne prikazuje treninge bez vrijednosti koja se može usporediti (' + skipped + ').' : ''].filter(Boolean);
   const bars = P2.map((p, i) => { const val = f(p.v), gap = breakText(p, P2[i - 1]);
-    return { v: p.v, date: dm(p.t), cap: dm(p.t) + ' · ' + val + gap, spoken: shortDate(p.t, true) + ' · ' + val + ' · ' + sub(p) + gap, gap: !!gap }; });
+    return { v: p.v, date: dm(p.t), cap: shortDate(p.t) + ' · ' + val + gap, spoken: shortDate(p.t, true) + ' · ' + val + ' · ' + sub(p) + gap, gap: !!gap }; });
   // the trend sentence only where it says more than the % next to the number (a run of trainings, or weeks without change)
   const said = tr && (tr.k > 1 || /tjedna/.test(tr.text));
   return '<div class="lc"><div class="hd">'+title+per+'</div>' + loadHead(f(last.v), last.v, n > 1 ? P2[n - 2].v : 0, noLoad ? 'od prošlog treninga s teretom' : 'od prošlog treninga', n === 1 ? single : '') +

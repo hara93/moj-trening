@@ -357,6 +357,13 @@ async function closeTrends(page) { await A(page, 'workoutPanelBack').click(); aw
       assert.ok(boxes.every(b => !/2026/.test(b.t)), 'bar labels have no year: ' + boxes.map(b => b.t).join(' | '));
       for (let i = 1; i < boxes.length; i++) assert.ok(boxes[i].l >= boxes[i - 1].r, 'labels do not touch: ' + boxes[i - 1].t + ' / ' + boxes[i].t);
       assert.match((await fig.locator('.bc-cap p').innerText()).replace(/\u00a0/g, ' '), /^9\. 11\. 2026\. · /, 'the caption keeps the year');
+      // the exercise page's Opterećenje card says the year in its caption too (its bar labels have none)
+      await closeTrends(page);
+      await act(page, 'exerciseLoad', { id: 'deadlift' });
+      await act(page, 'loadRange', { v: 'sve' });
+      const volume = page.locator('.view .lc .bc').first();
+      await volume.locator('.bc-bar').first().click();
+      assert.match((await volume.locator('.bc-cap p').innerText()).replace(/\u00a0/g, ' '), /^\d{1,2}\. \d{1,2}\. 2026\. · /, 'the volume caption keeps the year');
       assert.deepEqual(errors, []);
       checks.january = boxes.length;
       await context.close();
