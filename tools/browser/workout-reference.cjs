@@ -60,34 +60,46 @@ async function metrics(locator) {
 
 async function seriesFooterOrder(detail, expectedRows, label) {
   const table = detail.locator('.workout-set-table');
-  const add = detail.locator('.workout-page-series > [data-a="workoutAddSet"]');
+  const actions = detail.locator('.workout-page-series > .workout-set-actions');
+  const add = actions.locator(':scope > [data-a="workoutAddSet"]');
+  const remove = actions.locator(':scope > [data-a="workoutRemoveSet"]');
   const footer = detail.locator(':scope > .workout-footer');
   assert.equal(await table.locator('.workout-set-row').count(), expectedRows, label + ': every prescribed set remains present');
   assert.equal(await add.count(), 1, label + ': one AddSet action follows the table');
+  assert.equal(await remove.count(), 1, label + ': one RemoveSet action beside it');
   assert.equal(await add.innerText(), 'Dodaj seriju');
+  assert.equal(await remove.innerText(), 'Ukloni seriju');
   assert.equal(await add.isEnabled(), true, label + ': another set can be added');
+  assert.equal(await remove.isEnabled(), true, label + ': the last set can be removed');
   const order = await detail.evaluate(node => {
     const table = node.querySelector('.workout-set-table');
-    const add = node.querySelector('.workout-page-series > [data-a="workoutAddSet"]');
+    const actions = node.querySelector('.workout-page-series > .workout-set-actions');
+    const add = actions.querySelector('[data-a="workoutAddSet"]'), remove = actions.querySelector('[data-a="workoutRemoveSet"]');
     const footer = node.querySelector(':scope > .workout-footer');
-    return { addOutsideTable: !table.contains(add),
-      addAfterTable: !!(table.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING),
-      footerAfterAdd: !!(add.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    return { addOutsideTable: !table.contains(actions),
+      addAfterTable: !!(table.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING),
+      removeAfterAdd: !!(add.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING),
+      footerAfterAdd: !!(actions.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING) };
   });
-  assert.deepEqual(order, { addOutsideTable: true, addAfterTable: true, footerAfterAdd: true }, label + ': table → AddSet → footer DOM order');
+  assert.deepEqual(order, { addOutsideTable: true, addAfterTable: true, removeAfterAdd: true, footerAfterAdd: true }, label + ': table → AddSet, RemoveSet → footer DOM order');
   // 1.21: Start is a sticky bottom bar; at the end of the page it sits in flow right after AddSet
   assert.equal(await footer.evaluate(node => getComputedStyle(node).position), 'sticky', label + ': sticky Start bar');
   await detail.evaluate(node => { node.scrollTop = node.scrollHeight; });
-  const bounds = await metrics(table), addSet = await metrics(add), footerBounds = await metrics(footer);
+  const bounds = await metrics(table), addSet = await metrics(add), removeSet = await metrics(remove), row = await metrics(actions), footerBounds = await metrics(footer);
   const last = await metrics(table.locator('.workout-set-row').last());
   assert.ok(last.y >= bounds.y && last.y + last.height <= bounds.y + bounds.height + 1, label + ': complete last row stays inside the table');
-  const tableGap = addSet.y - bounds.y - bounds.height;
+  const tableGap = row.y - bounds.y - bounds.height;
   assert.ok(tableGap >= 8 && tableGap <= 14, label + ': compact gap from the complete table to AddSet: ' + tableGap);
   assert.ok(addSet.height >= 44 && addSet.height <= 48, label + ': AddSet retains its touch target');
-  near(addSet.width, bounds.width, label + ': AddSet aligns with the table width', 1);
+  assert.ok(removeSet.height >= 44 && removeSet.height <= 48, label + ': RemoveSet has the same touch target');
+  near(removeSet.y, addSet.y, label + ': both in one row', 0.5);
+  near(removeSet.width, addSet.width, label + ': two equal buttons', 1);
+  near(row.width, bounds.width, label + ': the pair aligns with the table width', 1);
+  near(addSet.x, bounds.x, label + ': AddSet starts at the table edge', 1);
+  near(removeSet.x + removeSet.width, bounds.x + bounds.width, label + ': RemoveSet ends at the table edge', 1);
   const footerGap = footerBounds.y - addSet.y - addSet.height;
   assert.ok(footerGap >= 12 && footerGap <= 24, label + ': footer follows AddSet without overlap or excess gap: ' + footerGap);
-  return { table: bounds, addSet, footer: footerBounds, tableGap, footerGap, rows: expectedRows };
+  return { table: bounds, addSet, removeSet, footer: footerBounds, tableGap, footerGap, rows: expectedRows };
 }
 
 function near(actual, expected, label, tolerance = 0.15) {
