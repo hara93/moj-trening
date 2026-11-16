@@ -1,5 +1,13 @@
 # Promjene
 
+## 1.27.0 — 17. 11. 2026.
+
+- Moj sezonski plan povezuje službene datume i vremena utakmica s tjednim unosom ekipnih treninga.
+- Dostupan je raspored NK Gaj Mače za dva objavljena preostala jesenska termina 2026./27. Proljetni termini ostaju nepoznati do objave.
+- Dodatni treninzi A i B te izborna aktivacija C raspoređuju se prema utakmicama, intenzitetu ekipe i oporavku. Treninzi se spremaju kao uredljivi protokoli u kalendar.
+- Progresija koristi odrađene serije, ponavljanja, kilograme i RIR te potvrdu oporavka. Svaki četvrti odrađeni blok smanjuje obujam.
+- Vrijeme i protivnik vidljivi su u kalendaru i dnevnom pregledu te se čuvaju u sigurnosnoj kopiji.
+
 ## 1.26.1 — 16. 11. 2026.
 
 - **Slike za vježbe disanja:** svih pet vježbi ima crtež. Lijevo je oblik iz playera, desno jedan udah s trajanjem svakog dijela. Slika je i na vrhu stranice vježbe disanja.
