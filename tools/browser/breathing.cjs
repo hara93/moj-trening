@@ -102,7 +102,7 @@ async function brightest(p,box){
         const pic=p.locator('.breath-page .workout-detail-cover .media img');
         assert.equal(await pic.count(),1,'the breathing page shows its picture on top');
         assert.match(await pic.getAttribute('alt'),/^Sporo disanje: lijevo krug .+; desno udah i dulji izdah$/);
-        assert.ok(await pic.evaluate(i=>i.complete&&i.naturalWidth===1200),'the picture loads');
+        assert.equal(await pic.evaluate(i=>i.complete&&i.naturalWidth?i.naturalWidth:new Promise(r=>{i.addEventListener('load',()=>r(i.naturalWidth),{once:true});i.addEventListener('error',()=>r(0),{once:true});})),1200,'the picture loads (1200 px wide)');
         assert.equal(await A(p,'back').count(),1,'one back button, in the bar over the picture');
         assert.equal(await p.locator('.breath-presets .chip').count(),3,'Sporo disanje has three presets');
         assert.match(await p.locator('.breath-page').innerText(),/Točno 10:00 · 60 udaha/);
