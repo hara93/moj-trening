@@ -1,5 +1,10 @@
 # Promjene
 
+## 1.26.1 — 16. 11. 2026.
+
+- **Slike za vježbe disanja:** svih pet vježbi ima crtež. Lijevo je oblik iz playera, desno jedan udah s trajanjem svakog dijela. Slika je i na vrhu stranice vježbe disanja.
+- **Ukloni seriju:** uz **+ Dodaj seriju** je **− Ukloni seriju**, koja uklanja zadnju seriju. U treningu koji traje ne može ukloniti odrađenu seriju ni zadnju seriju koja je ostala za odraditi.
+
 ## 1.26.0 — 15. 11. 2026.
 
 - **Jedan stil grafova u cijeloj aplikaciji:** zaobljeni plavi stupci, mirna mreža i brojevi osi desno. Dodir ili ‹ › odabere stupac i ispod piše njegova vrijednost i datum. Najviše 8 stupaca, ostalo je u tablici.
