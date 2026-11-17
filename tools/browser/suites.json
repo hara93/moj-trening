@@ -4,6 +4,7 @@
     {"name": "whole-app", "args": ["live"], "title": "Cijeli trening i postojeće funkcije"},
     {"name": "today", "title": "Danas i ekipni dnevnik"},
     {"name": "season", "title": "Sezonski raspored i progresija"},
+    {"name": "season-replan", "title": "Automatska prilagodba sezonskog plana"},
     {"name": "checklist", "title": "Serije"},
     {"name": "checklist", "args": ["just-mixed"], "title": "Serije, mješovite"},
     {"name": "starting-load", "title": "Početna težina"},

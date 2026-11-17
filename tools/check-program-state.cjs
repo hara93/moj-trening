@@ -30,7 +30,7 @@ test('one completed workout satisfies one occurrence of a repeated programme pro
   assert.deepEqual(status({...state,settings:{progFrom:{p:11}},log:[a]},program).items.map(x=>x.done),[false,false,false]);
 });
 const setting = new Function('S','localStorage','cleanSettings','mtCanon','SETTINGS_BASE','render','toast','key','value',
-  between('function writeSetting(', 'const matchDates =')+'\nreturn writeSetting(key,value);');
+  between('function seasonContextKey(', 'function seasonCalendarBasis(')+between('function writeSetting(', 'const matchDates =')+'\nreturn writeSetting(key,value);');
 test('a refused setting write keeps the previous state and cannot report success',()=>{
   const s={settings:{goal:'snaga',preFrom:1}},messages=[];
   const disk={getItem(){return JSON.stringify(s.settings);},setItem(){throw Error('full');}};

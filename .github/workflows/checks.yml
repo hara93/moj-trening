@@ -63,6 +63,9 @@ jobs:
       - name: Sezonski raspored i progresija
         if: (success() || failure()) && steps.deps.outcome == 'success'
         run: node tools/browser/season.cjs ${{ matrix.browser }}
+      - name: Automatska prilagodba sezonskog plana
+        if: (success() || failure()) && steps.deps.outcome == 'success'
+        run: node tools/browser/season-replan.cjs ${{ matrix.browser }}
       - name: Serije
         if: (success() || failure()) && steps.deps.outcome == 'success'
         run: node tools/browser/checklist.cjs ${{ matrix.browser }}

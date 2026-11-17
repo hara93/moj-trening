@@ -1,5 +1,12 @@
 # Promjene
 
+## 1.28.0 — 17. 11. 2026.
+
+- Promjena ekipnog tjedna ili datuma i vremena utakmice automatski prilagođava neodrađene sezonske treninge. Započeti, djelomični i odrađeni treninzi te ručno uređene vježbe ostaju sačuvani.
+- Trening za koji nema odgovarajućeg prostora čeka termin i vraća se kada raspored to dopusti. Ručno uklonjeni i preskočeni treninzi ne vraćaju se sami.
+- Postavljanje sezonskog plana sprema gotove treninge A, B i C u Moje protokole, dodaje poznate točne utakmice i isključuje tjedno ponavljanje utakmice. Nakon potvrde ekipnog tjedna treninzi se spremaju izravno u kalendar.
+- Kalendar, vremena i status čekanja spremaju se zajedno. Promjene iz druge kartice, neuspjelo spremanje, sigurnosne kopije i poništavanje čuvaju dosljedan raspored.
+
 ## 1.27.0 — 17. 11. 2026.
 
 - Moj sezonski plan povezuje službene datume i vremena utakmica s tjednim unosom ekipnih treninga.

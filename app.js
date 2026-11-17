@@ -319,7 +319,7 @@ function packVideo(e){ return e && (S.pack && S.pack.videos || {})[e.id] || ''; 
 function exAlt(e){ return e && e.alt && norm(e.alt) !== norm(e.name) ? e.alt : ''; }
 
 /* ---------- on-device storage ---------- */
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 const STORE_KEY = 'mt.data.v1';
 const BACKUP_KIND = 'moj-trening-backup', PACK_KIND = 'moj-trening-media-pack';
 const WORKOUT_FILE_KIND = 'moj-trening-protocol';
@@ -512,6 +512,8 @@ function cleanSettings(s){
   if ('planDates' in s) o.planDates = MonthPlan.clean(s.planDates);
   if ('matchFixtures' in s) o.matchFixtures = MatchSchedule.cleanFixtures(s.matchFixtures);
   if ('teamWeeks' in s) o.teamWeeks = SeasonPlan.cleanWeeks(s.teamWeeks);
+  if ('seasonPending' in s) o.seasonPending = SeasonReplan.cleanPending(s.seasonPending);
+  if ('seasonTimes' in s) o.seasonTimes = SeasonReplan.cleanTimes(s.seasonTimes);
   if ('seasonBreak' in s) o.seasonBreak = SeasonPlan.cleanBreak(s.seasonBreak);
   if ('seasonDbStep' in s && ![0,0.5,1,1.25,2,2.5].includes(s.seasonDbStep)) delete o.seasonDbStep;
   if ('seasonDbMax' in s && !(Number.isFinite(s.seasonDbMax)&&s.seasonDbMax>=2.5&&s.seasonDbMax<=100)) delete o.seasonDbMax;
@@ -815,6 +817,7 @@ async function init(){
   S.dbState = 'ready';
   restoreUnsavedDraft();
   if(new URLSearchParams(location.search).get('plan')==='sezona'&&!S.draft&&!lsGet('mt.play',null))S.stack.push({v:'season',week:MonthPlan.monday(dateKey(Date.now()))});
+  if(new URLSearchParams(location.search).get('setup')==='1'&&top().v==='season'&&!S.badRaw)seasonSetup();
   render();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
   loadMedia();
@@ -1483,6 +1486,16 @@ const gymLike = p => p.tag === 'Teretana' || (p.items || []).some(it => { const 
 const dateKey = MonthPlan.key;
 // Apply a setting in memory only after the latest saved copy accepts the change.
 function writeSetting(key, value){
+  if (seasonContextKey(key)) return seasonWrite({[key]:value});
+  if (key==='planDates') {
+    const pending={...S.settings.seasonPending},linked={...S.settings.seasonLinked};
+    for(const id of Object.keys(pending)) {
+      const occurrences=map=>Object.entries(map||{}).flatMap(([origin,rows])=>rows.filter(r=>r.kind==='protocol'&&r.id===id).map(r=>({origin,...r})));
+      if(mtCanon(occurrences(S.settings.planDates))!==mtCanon(occurrences(value)))delete pending[id];
+    }
+    for(const rows of Object.values(value||{}))for(const row of rows)if(row.kind==='protocol'&&row.to&&S.pr[row.id]?.seasonWeek)linked[row.id]=true;
+    return seasonWrite({planDates:value,seasonPending:pending,seasonLinked:linked});
+  }
   try {
     const raw = localStorage.getItem('mt.settings');
     const latest = raw ? { ...SETTINGS_BASE, ...cleanSettings(JSON.parse(raw)) } : S.settings;
@@ -7681,7 +7694,7 @@ const A = {
     const body = { name, desc: (dr.desc||'').trim(), items: normGroups(dr.items).map(it => fresh(keepIf({ exId: it.exId, measure: it.measure, sec: it.sec, sets: it.sets, reps: it.reps, rest: it.rest, sides: !!it.sides, kg: it.kg||0,
       ...(it.measure!=='time'&&repSetSeconds(it)!==null?{repSetSec:repSetSeconds(it)}:{}) }, it, ['ss','easy','up','r0','r1','cap','section','note','repsList','kgList','secList','startingKgKnown','targetRir','targetSir','repSec','ok','fail','prev','snoozeOk','breath']), it)), updatedAt: Date.now(), home: dr.home || null, tag: dr.tag || null, days: dr.days || [] };
     ['program','week','slot','pack','goal','goalSkip','kgSkip'].forEach(k => { if (dr[k] != null) body[k] = dr[k]; });
-    if(!isNew)['seasonWeek','seasonTime','seasonKey'].forEach(k=>{if(S.pr[dr.id]?.[k]!=null)body[k]=S.pr[dr.id][k];});
+    if(!isNew)['seasonWeek','seasonTime','seasonKey','seasonDraft'].forEach(k=>{if(S.pr[dr.id]?.[k]!=null)body[k]=S.pr[dr.id][k];});
     if (body.program) delete body.days;   // a programme session is planned by the programme's days
     const ok = await save('protocols', dr.id, body); if (!ok) return;
     S.pr[dr.id] = Object.assign({ id: dr.id }, body); planSaved();
@@ -8303,17 +8316,17 @@ function monthChoose(t, date){
   t.date = t.page = date; t.menu = t.picker = t.more = t.confirm = null; t.move = null;
 }
 function monthSave(t, map, message){
-  const before = calendarMap();
+  const before = calendarMap(),ownership={seasonPending:{...S.settings.seasonPending},seasonLinked:{...S.settings.seasonLinked}};
   if (!writeSetting('planDates', map)) return false;
   planSaved();
-  t.undo = {key:'planDates',before,after:map,date:t.date,day:dateKey(Date.now())};
+  t.undo = {key:'planDates',before,after:map,date:t.date,day:dateKey(Date.now()),context:seasonCalendarBasis(),ownership};
   t.message = message;
   return true;
 }
 function monthMatch(t, on){
   const before = matchDates();
   if (!setMatchDate(MonthPlan.time(t.date), on)) return;
-  t.undo = {key:'matchDates',before,after:matchDates(),date:t.date,day:dateKey(Date.now())};
+  t.undo = {key:'matchDates',before,after:matchDates(),date:t.date,day:dateKey(Date.now()),context:seasonCalendarBasis()};
   t.message = on ? 'Utakmica je dodana.' : 'Utakmica je uklonjena s ovog datuma.';
   t.picker = t.menu = null; render();
 }
@@ -8365,7 +8378,7 @@ function monthItem(t, s, ws, st, editable){
   }
   const status = s.done ? 'Odrađeno'+(s.l && dateKey(s.l.at)!==t.date?' '+monthShort(dateKey(s.l.at)):'') :
     s.partial ? 'Djelomično' : t.date < dateKey(Date.now()) ? 'Propušteno' : ref !== t.date ? 'Premješteno s '+monthShort(ref) : s.extra ? 'Dodano za ovaj dan' : '';
-  const meta = [s.kind==='protocol'?S.pr[s.id]?.seasonTime:'',monthCat(s),s.min?s.min+' min':'',status].filter(Boolean).join(' · ');
+  const meta = [s.kind==='protocol'?seasonTime(s.id):'',monthCat(s),s.min?s.min+' min':'',status].filter(Boolean).join(' · ');
   const warnSlot = s.kind==='program' && !s.pr && S.prog[s.id] ? {...s,pr:progStatus(S.prog[s.id]).next?.pr} : s;
   const warning = editable && !s.done ? matchNote(warnSlot,s.day,ws,st.slots) : '';
   return '<div class="mc-item"><div class="mc-itemrow"><button class="mc-session" '+slotOpen(s)+'><b>'+esc(s.name)+'</b><small>'+esc(meta)+'</small></button>'+
@@ -8504,8 +8517,8 @@ Object.assign(A,{
   },
   monthUndo: () => {
     const t=top(), undo=t.undo; if (!undo) return;
-    if (undo.day!==dateKey(Date.now()) || JSON.stringify(S.settings[undo.key]||{})!==JSON.stringify(undo.after)) { t.undo=null; t.message='Raspored je u međuvremenu izmijenjen.'; render(); return; }
-    if (!writeSetting(undo.key,undo.before)) return;
+    if (undo.day!==dateKey(Date.now()) || JSON.stringify(S.settings[undo.key]||{})!==JSON.stringify(undo.after) || (undo.context&&undo.context!==seasonCalendarBasis())) { t.undo=null; t.message='Raspored je u međuvremenu izmijenjen.'; render(); return; }
+    if (!(undo.ownership?seasonWrite({planDates:undo.before,...undo.ownership}):writeSetting(undo.key,undo.before))) return;
     planSaved();
     monthChoose(t,undo.date); t.undo=null; t.message='Promjena poništena.'; render();
   }
@@ -8954,24 +8967,113 @@ function breathHistoryLine(x){
   return { kind: 'calm', text: [r.name !== e.name ? r.label : '', ...breathVariantParts(r)].filter(Boolean).join(' · ') + '. Disanje nema opterećenje.' };
 }
 /* Exact fixtures and a weekly individual plan share the existing calendar/history. */
+function seasonContextKey(key) { return ['matchDates','matchDay','matchFixtures','matchScheduleImports','teamWeeks','seasonBreak'].includes(key); }
+function seasonCalendarBasis() { return mtCanon([S.settings.planDates,S.settings.seasonTimes,S.settings.seasonPending,S.settings.seasonLinked,S.settings.teamWeeks,S.settings.matchDates,S.settings.matchFixtures,S.settings.matchDay,S.settings.seasonBreak,S.log]); }
+function seasonSetup() {
+  if(S.settings.seasonSetupVersion===1)return true;
+  if(S.draft||lsGet('mt.play',null)){toast('Najprije završi ili spremi otvoreni trening.',true);return false;}
+  const before={...S.pr},built=seasonTemplates(MonthPlan.monday(dateKey(Date.now())));
+  if(built.warnings.length){toast('Za plan nedostaju vježbe. Provjeri knjižnicu.',true);return false;}
+  for(const key of ['a','b','c']) {
+    const id='season-ready-'+key;
+    if(!S.pr[id])S.pr[id]={...clone(built.protocols['season-'+key]),id,days:[],seasonReady:true,updatedAt:Date.now()};
+  }
+  if(!persist()){S.pr=before;return false;}
+  const next=MatchSchedule.install(S.settings,MatchSchedule.GAJ_2627,dateKey(Date.now()));
+  if(!seasonWrite({matchDates:next.matchDates,matchFixtures:next.matchFixtures,matchScheduleImports:next.matchScheduleImports,matchDay:-1,seasonSetupVersion:1}))return false;
+  top().message='Treninzi A, B i C spremljeni su u Moje protokole. Unesi ekipni tjedan da ih rasporedimo. Ponavljanje utakmice svake nedjelje je isključeno.';
+  return true;
+}
+const seasonTime = (id,settings=S.settings) => settings.seasonTimes?.[id] || S.pr[id]?.seasonTime || '';
+function seasonMatchAt(date,settings) {
+  const value=settings.matchDates?.[date];
+  return value===1 || (value!==0 && dayIdx(MonthPlan.time(date))===settings.matchDay);
+}
+function seasonSpecs(p) {
+  // Inspect the saved prescription; changing dates must not rebuild an edited workout.
+  let heavyLegs=p.seasonKey==='A',easy=p.seasonKey==='C';
+  const gentle=new Set(['most','bocno-hodanje','pallof-press','knee-to-wall','open-book','lagano-trcanje']);
+  for(const it of p.items || []) {
+    const e=S.ex[it.exId];
+    if(!e)return {durationMin:0,heavyLegs:true,easy:false};
+    const lower=exMuscles(e).prime.some(m=>LEG_M.includes(m));
+    const lowDose=gentle.has(it.exId)&&!(it.kg>0)&&!(it.sets>2)&&!(it.targetRir!=null&&it.targetRir<3);
+    if(lower&&!lowDose&&(e.cat==='Snaga'||loaded(e)||e.cat==='Eksplozivnost'))heavyLegs=true;
+    if(heavyLegs||loaded(e)||(it.targetRir!=null&&it.targetRir<3))easy=false;
+  }
+  return {durationMin:Math.max(protoMin(p),{A:55,B:45,C:20}[p.seasonKey]||45),heavyLegs,easy};
+}
+function seasonExistingSlot(slot,week,settings=S.settings) {
+  const p=slot.kind==='protocol'?S.pr[slot.id]:slot.pr?S.pr[slot.pr]:null;
+  const spec=p?seasonSpecs(p):{durationMin:Number(slot.min)||undefined,heavyLegs:true,easy:false};
+  return {date:MonthPlan.shift(week,slot.day),time:seasonTime(slot.id,settings),...spec,fixed:true};
+}
+function seasonReconcile(settings,now,checkpoint) {
+  const pending=SeasonReplan.cleanPending(settings.seasonPending),appointments=[],present=new Set();
+  const locked=new Set(S.log.filter(l=>l.kind==='protocol').map(l=>l.refId));
+  if(P?.ref?.kind==='protocol')locked.add(P.ref.id);
+  if(checkpoint?.ref?.kind==='protocol')locked.add(checkpoint.ref.id);
+  const add=(id,row,origin,held)=>{
+    const p=S.pr[id];if(!p?.seasonWeek||!['A','B','C'].includes(p.seasonKey))return;
+    const date=held?row.lastDate:row.to,week=held?row.week:MonthPlan.monday(date);
+    const ws=MonthPlan.time(week),skipped=!!skipSet(weekStart(ws))['p:'+id+':'+dayIdx(MonthPlan.time(date))];
+    appointments.push({id,key:p.seasonKey,week,date,time:held?row.lastTime:seasonTime(id,settings),origin,extra:row.extra,n:row.n||0,
+      ...seasonSpecs(p),locked:locked.has(id),skipped});present.add(id);
+  };
+  for(const [origin,rows] of Object.entries(settings.planDates||{}))for(const row of rows)if(row.kind==='protocol'&&row.to)add(row.id,row,origin,false);
+  for(const [id,row] of Object.entries(pending))if(!present.has(id))add(id,row,row.origin,true);
+  const starts=[...new Set(appointments.map(a=>a.week))].filter(w=>MonthPlan.shift(w,6)>=dateKey(now)).sort();
+  const weeks=starts.filter(w=>settings.teamWeeks?.[w]?.confirmed).map(weekStart=>{
+    const end=MonthPlan.shift(weekStart,6),official=settings.matchScheduleImports?.[MatchSchedule.GAJ_2627.id]?MatchSchedule.GAJ_2627.coverageEnd:end;
+    // A confirmed following team week also confirms that week's entered fixtures.
+    let coverageUntil=official>end?official:end;
+    for(let next=MonthPlan.shift(weekStart,7);settings.teamWeeks?.[next]?.confirmed;next=MonthPlan.shift(next,7))coverageUntil=MonthPlan.shift(next,6)>coverageUntil?MonthPlan.shift(next,6):coverageUntil;
+    return {weekStart,teamConfirmed:true,teamSessions:settings.teamWeeks[weekStart].sessions,
+      adjacentTeamSessions:[-7,7].flatMap(n=>settings.teamWeeks?.[MonthPlan.shift(weekStart,n)]?.sessions||[]),coverageUntil,completedWeeks:seasonCompletedWeeks(),breakPeriod:settings.seasonBreak};
+  });
+  const allWeeks=new Set(weeks.flatMap(w=>[-7,0,7].map(n=>MonthPlan.shift(w.weekStart,n)))),otherSessions=[];
+  for(const w of allWeeks)for(const slot of weekPlan(MonthPlan.time(w),null,null,settings.planDates||{})) {
+    if(appointments.some(a=>a.id===slot.id&&a.date===MonthPlan.shift(w,slot.day)))continue;
+    otherSessions.push(seasonExistingSlot(slot,w,settings));
+  }
+  const matches=[...new Map(weeks.flatMap(w=>seasonMatches(w.weekStart,settings)).map(m=>[m.date,m])).values()];
+  return SeasonReplan.replan({now,planDates:settings.planDates||{},pending,weeks,matches,appointments,otherSessions});
+}
+let seasonAutoMessage='';
 function seasonWrite(patch) {
+  seasonAutoMessage='';
   try {
     const raw=localStorage.getItem('mt.settings');
     const latest=raw?{...SETTINGS_BASE,...cleanSettings(JSON.parse(raw))}:{...S.settings};
-    if(Object.keys(patch).some(k=>mtCanon(latest[k])!==mtCanon(S.settings[k]))) {
+    const reschedule=Object.keys(patch).some(k=>seasonContextKey(k)&&mtCanon(patch[k])!==mtCanon(latest[k]));
+    const dependencies=reschedule?[...Object.keys(patch),'planDates','seasonPending','seasonTimes','teamWeeks','matchDates','matchDay','matchFixtures','matchScheduleImports','seasonBreak']:Object.keys(patch);
+    if(dependencies.some(k=>mtCanon(latest[k])!==mtCanon(S.settings[k]))) {
       S.settings=latest; toast('Raspored je promijenjen u drugoj kartici. Ponovno otvori plan.',true); return false;
     }
-    const next={...latest,...patch};
-    localStorage.setItem('mt.settings',JSON.stringify(next)); S.settings=next; return true;
+    let next={...latest,...patch};
+    const data=localStorage.getItem(STORE_KEY),play=localStorage.getItem('mt.play'),skips=localStorage.getItem(SKIP_KEY);
+    if(reschedule) {
+      if(data!==savedJson){toast('Dnevnik ili treninzi su promijenjeni u drugoj kartici. Ponovno otvori plan.',true);return false;}
+      const result=seasonReconcile(next,Date.now(),play?JSON.parse(play):null);
+      next={...next,planDates:result.planDates,seasonPending:result.pending,seasonTimes:{...next.seasonTimes,...result.timeUpdates}};
+      const moved=result.moves.filter(m=>m.to).length,held=Object.keys(result.pending).length;
+      if(moved||held)seasonAutoMessage=(moved?'Termini automatski prilagođeni: '+moved+'. ':'')+(held?'Čeka slobodan termin: '+held+'. Pogledaj sezonski plan.':'');
+    }
+    if(localStorage.getItem('mt.settings')!==raw||localStorage.getItem(STORE_KEY)!==data||localStorage.getItem('mt.play')!==play||localStorage.getItem(SKIP_KEY)!==skips) {
+      toast('Podaci su upravo promijenjeni. Ponovno otvori plan.',true);return false;
+    }
+    localStorage.setItem('mt.settings',JSON.stringify(next)); S.settings=next;
+    if(reschedule){planSaved();if(seasonAutoMessage){const message=seasonAutoMessage;queueMicrotask(()=>toast(message));}}
+    return true;
   } catch(e) { toast('Raspored nije spremljen. Provjeri slobodan prostor i pokušaj ponovno.',true); return false; }
 }
-function seasonMatches(week) {
-  const days=new Set(Object.keys(matchDates()).filter(d=>MonthPlan.valid(d)&&matchDates()[d]===1));
-  for(let i=-10;i<18;i++){const d=MonthPlan.shift(week,i);if(matchOn(MonthPlan.time(d)))days.add(d);}
+function seasonMatches(week,settings=S.settings) {
+  const dates=settings.matchDates||{},days=new Set(Object.keys(dates).filter(d=>MonthPlan.valid(d)&&dates[d]===1));
+  for(let i=-10;i<18;i++){const d=MonthPlan.shift(week,i);if(seasonMatchAt(d,settings))days.add(d);}
   // A published past match is an anchor for recovery, never a completed diary entry.
-  if(S.settings.matchScheduleImports?.[MatchSchedule.GAJ_2627.id]&&matchDates()['2026-11-15']!==0)days.add('2026-11-15');
-  const period=S.settings.seasonBreak,from=period?.from<MonthPlan.shift(week,-10)?period.from:MonthPlan.shift(week,-10),to=period?.to>MonthPlan.shift(week,18)?period.to:MonthPlan.shift(week,18);
-  return [...days].filter(d=>d>=from&&d<=to).map(date=>({date,time:matchFixture(date)?.time || (date==='2026-11-15'?'11:30':'')}));
+  if(settings.matchScheduleImports?.[MatchSchedule.GAJ_2627.id]&&dates['2026-11-15']!==0)days.add('2026-11-15');
+  const period=settings.seasonBreak,from=period?.from<MonthPlan.shift(week,-10)?period.from:MonthPlan.shift(week,-10),to=period?.to>MonthPlan.shift(week,18)?period.to:MonthPlan.shift(week,18);
+  return [...days].filter(d=>d>=from&&d<=to).map(date=>({date,time:settings.matchFixtures?.[date]?.time || (date==='2026-11-15'?'11:30':'')}));
 }
 function seasonCompletedWeeks() {
   const weeks={};
@@ -9029,21 +9131,29 @@ function seasonTemplates(week,progressReady=false) {
 }
 function seasonSavedPlans(week) {
   const slots=weekPlan(MonthPlan.time(week));
-  return slots.filter(s=>s.kind==='protocol'&&S.pr[s.id]?.seasonWeek).map(s=>({id:s.id,key:S.pr[s.id].seasonKey,name:s.name,date:MonthPlan.shift(week,s.day),time:S.pr[s.id].seasonTime || ''}));
+  return slots.filter(s=>s.kind==='protocol'&&S.pr[s.id]?.seasonWeek).map(s=>({id:s.id,key:S.pr[s.id].seasonKey,name:s.name,date:MonthPlan.shift(week,s.day),time:seasonTime(s.id)}));
 }
-VIEWS.season=t=>SeasonView.render({week:t.week,teamWeek:S.settings.teamWeeks?.[t.week],requested:S.settings.seasonRequested||2,
+VIEWS.season=t=>{
+  if(t.teamBasis===undefined)t.teamBasis=mtCanon(S.settings.teamWeeks?.[t.week]);
+  return SeasonView.render({week:t.week,teamWeek:S.settings.teamWeeks?.[t.week],requested:S.settings.seasonRequested||2,
+  ready:['a','b','c'].map(k=>S.pr['season-ready-'+k]).filter(Boolean),setup:S.settings.seasonSetupVersion===1,
+  pending:Object.entries(S.settings.seasonPending||{}).filter(([id,p])=>p.week===t.week&&S.pr[id]).map(([id,p])=>({id,name:S.pr[id].name,...p})),
   matches:seasonMatches(t.week),preview:t.preview,plans:seasonSavedPlans(t.week),templates:seasonTemplates(t.week,t.progressReady),progressReady:t.progressReady,catalog:S.ex,
   fixtures:S.settings.matchFixtures,activeDates:Object.keys(S.settings.matchFixtures||{}).filter(d=>matchOn(MonthPlan.time(d))),dbStep:S.settings.seasonDbStep||0,dbMax:S.settings.seasonDbMax||20,barPlate:plateKg(),breakPeriod:S.settings.seasonBreak,
   installed:!!S.settings.matchScheduleImports?.[MatchSchedule.GAJ_2627.id],header:topbar(backBtn()),error:t.error,message:t.message});
+};
 VIEWS.matchEdit=t=>{
+  if(t.fixtureBasis===undefined)t.fixtureBasis=mtCanon([S.settings.matchFixtures,S.settings.matchDates,S.settings.matchDay]);
   const f=matchFixture(t.date)||{time:'',opponent:'',home:true};
   return '<div class="view season"><header>'+topbar(backBtn())+'<h1>Utakmica</h1><p>'+esc(monthDayName(t.date))+'</p></header><section class="season-card">'+
+    '<label for="fixture-date">Datum</label><input id="fixture-date" type="date" min="'+dateKey(Date.now())+'" value="'+esc(t.date)+'">'+
     '<label for="fixture-time">Početak · vrijeme u Hrvatskoj</label><input id="fixture-time" type="time" value="'+esc(f.time)+'">'+
     '<label for="fixture-opponent">Protivnik</label><input id="fixture-opponent" maxlength="120" value="'+esc(f.opponent)+'" placeholder="Naziv kluba">'+
     '<label for="fixture-home">Mjesto</label><select id="fixture-home"><option value="1"'+(f.home?' selected':'')+'>Doma</option><option value="0"'+(!f.home?' selected':'')+'>U gostima</option></select>'+
     '<button class="season-primary" data-a="fixtureSave">Spremi utakmicu</button><p class="season-hint">Ako početak još nije poznat, ostavi ga praznim. Ručna izmjena zamjenjuje službeno preuzeti podatak.</p></section></div>';
 };
 Object.assign(A,{
+  seasonSetup:()=>{if(seasonSetup())render();},
   seasonEquipmentSave:()=>{
     const db=Number(document.getElementById('season-db-step').value),max=Number(document.getElementById('season-db-max').value),plate=Number(document.getElementById('season-bar-plate').value);
     if(![0,0.5,1,1.25,2,2.5].includes(db)||!PLATES.includes(plate)||!(max>=2.5&&max<=100)){toast('Provjeri korak i najveću težinu bučice.',true);return;}
@@ -9059,7 +9169,12 @@ Object.assign(A,{
     delete top().preview;render();toast(period?'Stanka je spremljena. Tjedni se prilagođavaju nakon unosa ekipe.':'Vraćen je natjecateljski ritam.');
   },
   seasonOpen:d=>{const date=MonthPlan.valid(d.date)?d.date:dateKey(Date.now());go({v:'season',week:MonthPlan.monday(date)});},
-  seasonWeek:d=>{const t=top();t.week=MonthPlan.shift(t.week,+d.d);delete t.preview;delete t.error;delete t.message;render();},
+  seasonWeek:d=>{const t=top();t.week=MonthPlan.shift(t.week,+d.d);delete t.teamBasis;delete t.preview;delete t.error;delete t.message;render();},
+  seasonPendingSkip:d=>{
+    const pending={...S.settings.seasonPending};if(!pending[d.id])return;
+    delete pending[d.id];if(!seasonWrite({seasonPending:pending}))return;
+    render();toast('Trening je izostavljen iz ovog tjedna.');
+  },
   seasonFixtures:()=>{
     const next=MatchSchedule.install(S.settings,MatchSchedule.GAJ_2627,dateKey(Date.now()));
     const keys=['matchDates','matchFixtures','matchDay','matchScheduleImports'];
@@ -9068,14 +9183,20 @@ Object.assign(A,{
   },
   matchEdit:d=>{if(MonthPlan.valid(d.date))go({v:'matchEdit',date:d.date});},
   fixtureSave:()=>{
-    const t=top(),time=document.getElementById('fixture-time').value,opponent=document.getElementById('fixture-opponent').value.trim() || 'Utakmica';
-    const cleaned=MatchSchedule.cleanFixtures({[t.date]:{time,opponent,home:document.getElementById('fixture-home').value==='1'}});
-    if(!cleaned[t.date]){toast('Provjeri vrijeme i naziv protivnika.',true);return;}
-    if(!seasonWrite({matchFixtures:{...S.settings.matchFixtures,...cleaned},matchDates:{...matchDates(),[t.date]:1}}))return;
+    const t=top(),date=document.getElementById('fixture-date').value,time=document.getElementById('fixture-time').value,opponent=document.getElementById('fixture-opponent').value.trim() || 'Utakmica';
+    if(t.fixtureBasis!==mtCanon([S.settings.matchFixtures,S.settings.matchDates,S.settings.matchDay])){toast('Utakmice su promijenjene u drugoj kartici. Ponovno otvori termin.',true);return;}
+    if(!MonthPlan.valid(date)||date<dateKey(Date.now())){toast('Odaberi današnji ili budući datum.',true);return;}
+    if(date!==t.date&&matchOn(MonthPlan.time(date))){toast('Na tom datumu već je utakmica. Najprije provjeri postojeći termin.',true);return;}
+    const cleaned=MatchSchedule.cleanFixtures({[date]:{time,opponent,home:document.getElementById('fixture-home').value==='1'}});
+    if(!cleaned[date]){toast('Provjeri vrijeme i naziv protivnika.',true);return;}
+    const fixtures={...S.settings.matchFixtures,...cleaned},dates={...matchDates(),[date]:1};
+    if(date!==t.date){delete fixtures[t.date];dates[t.date]=0;}
+    if(!seasonWrite({matchFixtures:fixtures,matchDates:dates}))return;
     back();toast('Termin utakmice je spremljen.');
   },
   seasonPreview:()=>{
     const t=top(),sessions=[];t.error='';delete t.preview;
+    if(t.teamBasis!==mtCanon(S.settings.teamWeeks?.[t.week])){toast('Ekipni tjedan je promijenjen u drugoj kartici. Ponovno otvori plan.',true);return;}
     for(const row of app.querySelectorAll('[data-season-day]'))if(row.querySelector('[data-season-active]').checked)sessions.push({date:row.dataset.seasonDay,
       time:row.querySelector('[data-season-time]').value,durationMin:Number(row.querySelector('[data-season-duration]').value),intensity:row.querySelector('[data-season-intensity]').value});
     const teamWeek={confirmed:document.getElementById('season-confirmed').checked,sessions};
@@ -9084,39 +9205,47 @@ Object.assign(A,{
     const requested=Number(document.getElementById('season-count').value);
     t.progressReady=document.getElementById('season-recovered').checked;
     if(!seasonWrite({teamWeeks:{...S.settings.teamWeeks,[t.week]:cleaned},seasonRequested:requested}))return;
+    t.teamBasis=mtCanon(S.settings.teamWeeks?.[t.week]);
+    t.message=seasonAutoMessage || 'Ekipni raspored je spremljen. Dodatni treninzi prate njegove promjene.';
     const end=MonthPlan.shift(t.week,6),known=S.settings.matchScheduleImports?.[MatchSchedule.GAJ_2627.id]?MatchSchedule.GAJ_2627.coverageEnd:end;
-    const existing=weekPlan(MonthPlan.time(t.week)).map(s=>({date:MonthPlan.shift(t.week,s.day),time:S.pr[s.id]?.seasonTime,durationMin:Number(s.min)||undefined}));
+    const existing=weekPlan(MonthPlan.time(t.week)).map(s=>seasonExistingSlot(s,t.week));
+    const savedKeys=[...new Set([...seasonSavedPlans(t.week).map(p=>p.key),...Object.values(S.pr).filter(p=>p.seasonWeek===t.week&&(!p.seasonDraft||S.settings.seasonLinked?.[p.id]||S.log.some(l=>l.refId===p.id))).map(p=>p.seasonKey)])];
     t.preview=SeasonPlan.scheduleWeek({weekStart:t.week,teamConfirmed:true,teamSessions:cleaned.sessions,matches:seasonMatches(t.week),coverageUntil:known>end?known:end,
+      adjacentTeamSessions:[-7,7].flatMap(n=>S.settings.teamWeeks?.[MonthPlan.shift(t.week,n)]?.sessions||[]),
+      requestedKeys:(requested===3?['A','B','C']:['A','B']).filter(k=>!savedKeys.includes(k)),
+      fixedSessions:seasonSavedPlans(t.week).map(s=>({...s,...seasonSpecs(S.pr[s.id])})),
       requestedSessions:requested,completedWeeks:seasonCompletedWeeks(),earliestDate:dateKey(Date.now()),earliestAt:Date.now(),existingSessions:existing,breakPeriod:S.settings.seasonBreak});
     const templates=seasonTemplates(t.week,t.progressReady);
     if(templates.warnings.length){t.preview.sessions=[];t.error=templates.warnings.join(' ');}
-    const savedKeys=seasonSavedPlans(t.week).map(p=>p.key);
     t.preview.sessions=t.preview.sessions.filter(s=>!savedKeys.includes(s.key));
     t.preview.unscheduled=t.preview.unscheduled.filter(s=>!savedKeys.includes(s.key));
-    if(savedKeys.length)t.preview.warnings.push('Već spremljeni sezonski treninzi ostaju u kalendaru. Premjesti ih ondje ako je ekipa promijenila raspored.');
-    t.previewBasis=mtCanon([S.settings.teamWeeks,S.settings.matchDates,S.settings.matchFixtures,S.settings.planDates,S.log]);
+    if(savedKeys.length)t.preview.warnings.push('Spremljeni treninzi automatski prate raspored. Odrađeni i započeti treninzi te tvoje izmjene ostaju sačuvani.');
+    t.previewBasis=seasonCalendarBasis();
     t.previewStorage={data:localStorage.getItem(STORE_KEY),settings:localStorage.getItem('mt.settings')};
+    if(S.settings.seasonSetupVersion===1&&t.preview.sessions.length){A.seasonApply();return;}
     render();app.querySelector('.season-plan-list')?.scrollIntoView({block:'start',behavior:'smooth'});
   },
   seasonApply:()=>{
     const t=top();if(!t.preview?.sessions.length)return;
     if(t.previewStorage?.data!==localStorage.getItem(STORE_KEY)||t.previewStorage?.settings!==localStorage.getItem('mt.settings')){delete t.preview;t.error='Podaci su promijenjeni u drugoj kartici. Ponovno otvori sezonski plan.';render();return;}
-    if(t.previewBasis!==mtCanon([S.settings.teamWeeks,S.settings.matchDates,S.settings.matchFixtures,S.settings.planDates,S.log])){delete t.preview;t.error='Raspored ili dnevnik se promijenio. Ponovno složi tjedan.';render();return;}
-    const templates=seasonTemplates(t.week,t.progressReady),before={...S.pr};let map=calendarMap(),count=0;
+    if(t.previewBasis!==seasonCalendarBasis()){delete t.preview;t.error='Raspored ili dnevnik se promijenio. Ponovno složi tjedan.';render();return;}
+    const templates=seasonTemplates(t.week,t.progressReady),before={...S.pr},times={...S.settings.seasonTimes},linkedIds={...S.settings.seasonLinked};let map=calendarMap(),count=0;
     for(const s of t.preview.sessions) {
       const id='season-'+t.week.replaceAll('-','')+'-'+s.key.toLowerCase();
       if(S.pr[id]) {
         const linked=Object.values(map).some(rows=>rows.some(r=>r.id===id))||S.log.some(l=>l.refId===id);
-        if(!linked&&S.pr[id].seasonWeek===t.week){map=MonthPlan.put(map,s.date,{kind:'protocol',id,to:s.date,extra:true});count++;}
+        if(!linked&&S.pr[id].seasonWeek===t.week){map=MonthPlan.put(map,s.date,{kind:'protocol',id,to:s.date,extra:true});times[id]=s.time;linkedIds[id]=true;count++;}
         continue; // Repeated application never overwrites an edited or completed protocol.
       }
       const p=templates.protocols[s.protocolId];if(!p||p.items.some(it=>!S.ex[it.exId]))continue;
-      S.pr[id]={...clone(p),id,days:[],seasonWeek:t.week,seasonTime:s.time,seasonKey:s.key,updatedAt:Date.now()};
+      S.pr[id]={...clone(p),id,days:[],seasonWeek:t.week,seasonTime:s.time,seasonKey:s.key,seasonDraft:true,updatedAt:Date.now()};
+      linkedIds[id]=true;
+      times[id]=s.time;
       map=MonthPlan.put(map,s.date,{kind:'protocol',id,to:s.date,extra:true});count++;
     }
     if(!count){toast('Ovi treninzi već postoje. Možeš ih urediti u kalendaru.');return;}
     if(!persist()){S.pr=before;return;}
-    if(!seasonWrite({planDates:map})){
+    if(!seasonWrite({planDates:map,seasonTimes:times,seasonLinked:linkedIds})){
       // Keep saved drafts on a refused second write. A retry links these exact
       // protocols, without rolling back another tab's history or user edits.
       t.previewStorage={data:localStorage.getItem(STORE_KEY),settings:localStorage.getItem('mt.settings')};

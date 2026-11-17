@@ -78,12 +78,14 @@ const SeasonPlan = (() => {
   }
   function scheduleWeek(options = {}) {
     const {weekStart,teamConfirmed,teamSessions = [],matches = [],coverageUntil,completedWeeks = [],
-      earliestDate,earliestAt,existingSessions = [],breakPeriod} = options;
-    const requested = options.requestedSessions === 3 ? ['A','B','C'] : ['A','B'];
+      earliestDate,earliestAt,existingSessions = [],fixedSessions = [],adjacentTeamSessions = [],breakPeriod} = options;
+    const requested = Array.isArray(options.requestedKeys) ? [...new Set(options.requestedKeys.filter(k=>['A','B','C'].includes(k)))]
+      : options.requestedSessions === 3 ? ['A','B','C'] : ['A','B'];
     const phase = phaseFor(completedWeeks,{weekStart,breakPeriod});
     const result = {sessions:[],unscheduled:[],restDate:null,warnings:[],phase};
     const blocked = reason => ({...result,unscheduled:requested.map(key => ({key,reason}))});
     if (!validDate(weekStart) || monday(weekStart) !== weekStart) return blocked('Odaberi tjedan od ponedjeljka.');
+    if (!requested.length) return result;
     const cleaned = cleanWeeks({[weekStart]:{confirmed:teamConfirmed,sessions:teamSessions}})[weekStart];
     if (!cleaned?.confirmed) return blocked('Najprije potvrdi dane, vrijeme i intenzitet ekipnih treninga za ovaj tjedan.');
     if (!Array.isArray(matches) || matches.length > 120 || matches.some(m => !plain(m) || !validDate(m.date)))
@@ -100,28 +102,54 @@ const SeasonPlan = (() => {
       && (!coverage || confirmedBreak.to > coverage)) coverage = confirmedBreak.to;
     if (!coverage || coverage < weekStart) return blocked('Nedostaje potvrđen raspored utakmica za ovaj tjedan.');
     const coveredThrough = instant(shift(coverage,1),'00:00');
-    const team = cleaned.sessions.map(s => ({...s,start:instant(s.date,s.time),end:instant(s.date,s.time)+s.durationMin*60000}));
-    if (!Array.isArray(existingSessions) || existingSessions.some(s => !plain(s) || !validDate(s.date)))
+    if(!Array.isArray(adjacentTeamSessions)||adjacentTeamSessions.length>56
+      ||adjacentTeamSessions.some(s=>!plain(s)||!validDate(s.date)||!cleanTeamSession(s,monday(s.date))))
+      return blocked('Provjeri ekipne treninge u susjednim tjednima.');
+    const teamRows=new Map();
+    for(const s of [...cleaned.sessions,...adjacentTeamSessions]){
+      const key=s.date+'/'+s.time,prior=teamRows.get(key);
+      teamRows.set(key,prior?{...s,durationMin:Math.max(s.durationMin,prior.durationMin),
+        intensity:intensityValues[Math.max(intensityValues.indexOf(s.intensity),intensityValues.indexOf(prior.intensity))]}:s);
+    }
+    const team = [...teamRows.values()].map(s => ({...s,start:instant(s.date,s.time),end:instant(s.date,s.time)+s.durationMin*60000}));
+    if (!Array.isArray(existingSessions) || existingSessions.some(s => !plain(s) || !validDate(s.date))
+      || !Array.isArray(fixedSessions) || fixedSessions.some(s=>!plain(s)||!validDate(s.date)))
       return blocked('Provjeri postojeće planirane treninge.');
-    const existing = existingSessions.map(s => {
+    const existing = [...existingSessions,...fixedSessions.map(s=>({...s,fixed:true}))].map(s => {
       const at=instant(s.date,s.time),knownTime=at!==null&&integer(s.durationMin,1,360);
       return {...s,start:knownTime?at:instant(s.date,'00:00'),
         end:knownTime?at+s.durationMin*60000:instant(shift(s.date,1),'00:00')};
     });
     const dates = Array.from({length:7},(_,i) => shift(weekStart,i));
-    const busyDate = d => team.some(s => s.date === d) || known.some(m => m.date === d) || existing.some(s => s.date === d);
+    const busyDate = d => {
+      const start=instant(d,'00:00'),end=instant(shift(d,1),'00:00');
+      return [...team,...known,...existing].some(s=>s.start<end&&s.end>start);
+    };
     const restDates = dates.filter(d => !busyDate(d));
     if (!restDates.length) return blocked('Tjedan nema slobodan dan. Prvo oslobodi jedan dan za oporavak s ekipnim trenerom.');
     const nextMatch = known.filter(m => m.date >= weekStart).sort((a,b) => a.start-b.start)[0];
     const previousMatch = known.filter(m => m.date < weekStart).sort((a,b) => b.start-a.start)[0];
     const restScore = date => (previousMatch && date === shift(previousMatch.date,1) ? 100 : 0)
       + (nextMatch && date === shift(nextMatch.date,-1) ? 50 : 0) - dates.indexOf(date);
-    const times = (Array.isArray(options.availableTimes) ? options.availableTimes : ['08:00','10:00','12:00','14:00','16:00','18:00','20:00'])
+    const specs=plain(options.sessionSpecs)?options.sessionSpecs:{};
+    const times = [...(Array.isArray(options.availableTimes) ? options.availableTimes : ['08:00','10:00','12:00','14:00','16:00','18:00','20:00']),
+      ...requested.map(k=>specs[k]?.preferred?.time)]
       .filter(t => validTime(t) && t >= '06:00' && t <= '21:00').filter((t,i,a) => a.indexOf(t) === i);
+    const compatible=(a,b)=>{
+      if(a.date===b.date)return false;
+      const development=phase.name==='development'&&['A','B'].includes(a.key)&&['A','B'].includes(b.key);
+      const bothLower=a.heavyLegs&&b.heavyLegs;
+      return development||bothLower ? Math.min(a.end,b.end)+48*HOUR<=Math.max(a.start,b.start) : Math.abs(a.start-b.start)>=24*HOUR;
+    };
     const candidates = (key, restDate) => {
-      const lowerBody=key==='A'||key==='B'&&phase.name==='development';
+      const spec=plain(specs[key])?specs[key]:{};
+      if(Object.hasOwn(spec,'durationMin')&&!integer(spec.durationMin,1,360))return [];
+      const lowerBody=typeof spec.heavyLegs==='boolean'?spec.heavyLegs:key==='A'||key==='B'&&phase.name==='development';
+      const easy=!lowerBody&&(typeof spec.easy==='boolean'?spec.easy:key==='C');
       const info = key==='B'&&phase.name==='development' ? {...sessionInfo.A,protocolId:'season-b',durationMin:60}
         : {...sessionInfo[key],...(phase.name==='transition'&&key!=='C'?{durationMin:key==='A'?45:40}:{})};
+      info.beforeHours=lowerBody?72:easy?12:24;info.afterHours=lowerBody?48:24;
+      if(spec.durationMin)info.durationMin=spec.durationMin;
       const list=[];
       for (const date of dates) for (const time of times) {
         if (date === restDate || (validDate(earliestDate) && date < earliestDate) || known.some(m => m.date === date)
@@ -130,49 +158,49 @@ const SeasonPlan = (() => {
         if (start === null || (Number.isFinite(earliestAt) && start < earliestAt)
           || localStamp(end).slice(0,10) !== date || coveredThrough < end + info.beforeHours*HOUR) continue;
         if (existing.some(s => start < s.end && end > s.start)) continue;
+        if (existing.some(s=>s.fixed&&!compatible({key,date,start,end,heavyLegs:lowerBody},
+          {...s,heavyLegs:typeof s.heavyLegs==='boolean'?s.heavyLegs:true}))) continue;
         if (known.some(m => start < m.end + info.afterHours*HOUR && end + info.beforeHours*HOUR > m.start)) continue;
         // Keep the calendar/Danas match policy as well as exact kickoff buffers:
         // loaded sessions skip adjacent match days; heavy legs need four days.
-        if (key!=='C' && known.some(m=>m.date===shift(date,-1)||m.date===shift(date,1))) continue;
+        if (!easy && known.some(m=>m.date===shift(date,-1)||m.date===shift(date,1))) continue;
         if (lowerBody && known.some(m=>m.date>date&&m.date<shift(date,4))) continue;
         if (lowerBody && known.some(m=>m.date>=weekStart&&m.date<date)
           && known.some(m=>m.date>date&&m.date<=shift(weekStart,6))) continue;
         const dayTeam = team.filter(s => s.date === date);
         if (lowerBody && dayTeam.some(s => s.intensity === 'high')) continue;
-        if (key === 'C' && dayTeam.some(s => s.intensity !== 'low')) continue;
+        if (easy && dayTeam.some(s => s.intensity !== 'low')) continue;
         // Separate the end of one session and start of the next by six hours.
         if (team.some(s => start < s.end + 6*HOUR && end + 6*HOUR > s.start)) continue;
         const next=known.filter(m => m.start > end).sort((a,b) => a.start-b.start)[0];
         const ideal = key === 'A' ? 96 : key === 'B' ? 120 : 24;
         const hours = next ? (next.start-end)/HOUR : ideal;
-        const score = 100 - Math.abs(hours-ideal)/8 - (dayTeam.some(s => s.intensity === 'high')?20:0) - times.indexOf(time)*0.1;
-        list.push({key,date,time,start,end,durationMin:info.durationMin,protocolId:info.protocolId,score,
+        const preferred=spec.preferred?.date===date&&spec.preferred?.time===time;
+        const score = (preferred?1000:0)+100 - Math.abs(hours-ideal)/8 - (dayTeam.some(s => s.intensity === 'high')?20:0) - times.indexOf(time)*0.1;
+        list.push({key,date,time,start,end,durationMin:info.durationMin,protocolId:info.protocolId,score,heavyLegs:lowerBody,
           warnings:key === 'B' && dayTeam.some(s => s.intensity === 'high') ? ['Danas je i težak ekipni trening; preskoči dodatni rad ako oporavak nije dobar.'] : []});
       }
       return list.sort((a,b) => b.score-a.score);
     };
     let best = null;
     for (const restDate of restDates) {
-      const a = candidates('A',restDate), b = candidates('B',restDate);
+      const a = requested.includes('A')?candidates('A',restDate):[], b = requested.includes('B')?candidates('B',restDate):[];
+      const c = requested.includes('C')?candidates('C',restDate):[];
       for (const first of [null,...a]) for (const second of [null,...b]) {
-        if (first && second && (first.date === second.date || (phase.name==='development'
-          ? Math.min(first.end,second.end)+48*HOUR>Math.max(first.start,second.start)
-          : Math.abs(first.start-second.start) < 24*HOUR))) continue;
-        const sessions=[first,second].filter(Boolean), score=sessions.length*10000+sessions.reduce((n,s)=>n+s.score,0)+restScore(restDate);
+        if (first && second && !compatible(first,second)) continue;
+        const sessions=[first,second].filter(Boolean),third=c.find(s=>sessions.every(other=>compatible(other,s)));
+        if(third)sessions.push(third);
+        const score=sessions.reduce((n,s)=>n+(s.key==='C'?10000:100000)+s.score,0)+restScore(restDate);
         if (!best || score > best.score) best={sessions,restDate,score};
       }
     }
     result.restDate=best.restDate;
     result.sessions=best.sessions;
-    if (requested.includes('C')) {
-      const c=candidates('C',best.restDate).find(s => !result.sessions.some(other => other.date === s.date || Math.abs(other.start-s.start)<24*HOUR));
-      if (c) result.sessions.push(c);
-    }
     for (const key of requested) if (!result.sessions.some(s=>s.key===key)) result.unscheduled.push({key,reason:key === 'A'
       ? 'Nema sigurnog termina: potrebno je 48 h nakon utakmice, najmanje 4 dana i 72 h prije iduće, razmak od ekipe i dan oporavka.'
       : key === 'B' ? 'Nema slobodnog termina uz utakmice, ekipne treninge i dan oporavka.'
         : 'Aktivacija je izborna; ovaj tjedan nema dodatnog termina uz očuvan oporavak.'});
-    result.sessions = result.sessions.sort((a,b)=>a.start-b.start).map(({start,end,score,...session})=>session);
+    result.sessions = result.sessions.sort((a,b)=>a.start-b.start).map(({start,end,score,heavyLegs,...session})=>session);
     result.warnings.push('Prijedlog provjeri nakon objave ekipnog rasporeda; promjena utakmice traži novi raspored.');
     if (phase.deload) result.warnings.push('Četvrti odrađeni tjedan: oko 30 % manje radnih serija, bez povećanja težine.');
     if (phase.name==='transition') result.warnings.push('Prijelaz nakon natjecanja: laganiji tjedan, bez eksplozivnog bloka i povećanja težine.');

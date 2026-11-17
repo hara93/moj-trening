@@ -53,7 +53,7 @@ test('a valid week fits two individual sessions around full matches and team pra
 test('optional activation never steals the rest day or forces a third workout into a congested week',()=>{
   const o=standard(),plan=model.scheduleWeek({...o,requestedSessions:3});
   assert.equal(plan.sessions.length,3);assert.equal(plan.sessions.find(s=>s.key==='C').durationMin,20);
-  const hard={...o,requestedSessions:3,teamSessions:[team('2026-11-16'),team('2026-11-17','high'),team('2026-11-18'),team('2026-11-19','high'),team('2026-11-20','low')]};
+  const hard={...o,requestedSessions:3,teamSessions:[team('2026-11-16'),team('2026-11-17','high'),team('2026-11-18'),team('2026-11-19','high'),team('2026-11-20')]};
   const p=model.scheduleWeek(hard);assert.ok(p.sessions.length<3);assert.ok(p.unscheduled.some(s=>s.key==='C'));
   assert.ok(!p.sessions.some(s=>s.date===p.restDate));
   const noRest={...o,teamSessions:Array.from({length:6},(_,i)=>team(model.shift(o.weekStart,i)))};
@@ -65,6 +65,35 @@ test('existing individual sessions and starts already in the past cannot be over
   assert.ok(!p.sessions.some(s=>s.date===reserved));assert.notEqual(p.restDate,reserved);
   const earliestAt=model.instant('2026-11-18','15:00');
   for(const s of model.scheduleWeek({...o,earliestAt}).sessions)assert.ok(model.instant(s.date,s.time)>=earliestAt);
+});
+test('remaining keys preserve valid slots and actual edited duration and lower-body classification',()=>{
+  const o=standard(),original=model.scheduleWeek(o),b=original.sessions.find(s=>s.key==='B');
+  const onlyB=model.scheduleWeek({...o,requestedKeys:['B'],sessionSpecs:{B:{durationMin:90,heavyLegs:false,preferred:b}}});
+  assert.deepEqual(onlyB.sessions.map(s=>s.key),['B']);assert.equal(onlyB.sessions[0].date,b.date);
+  assert.equal(onlyB.sessions[0].time,b.time);assert.equal(onlyB.sessions[0].durationMin,90);
+  assert.deepEqual(model.scheduleWeek({...o,requestedKeys:[]}).sessions,[]);
+  const heavy=model.scheduleWeek({...o,requestedKeys:['B'],sessionSpecs:{B:{durationMin:60,heavyLegs:true}}});
+  assert.ok(heavy.sessions.every(s=>s.date==='2026-11-18'),'edited B legs obey the four-day guard');
+  const long=model.scheduleWeek({...o,requestedKeys:['A'],sessionSpecs:{A:{durationMin:240}},
+    teamSessions:o.teamSessions.map(s=>s.date==='2026-11-18'?{...s,time:'16:00'}:s)});
+  assert.equal(long.sessions.length,0,'actual four-hour duration cannot use the default 55-minute gap');
+});
+test('fixed neighboring strength sessions preserve 48-hour end/start recovery',()=>{
+  const o={weekStart:'2026-12-07',teamConfirmed:true,teamSessions:[],matches:[],coverageUntil:'2026-12-20',
+    requestedKeys:['A'],availableTimes:['08:00'],fixedSessions:[{key:'B',date:'2026-12-06',time:'20:00',durationMin:60,heavyLegs:true}]};
+  const p=model.scheduleWeek(o);assert.equal(p.sessions.length,1);
+  assert.ok(model.instant(p.sessions[0].date,p.sessions[0].time)>=model.instant('2026-12-06','21:00')+48*HOUR);
+});
+test('team recovery uses neighboring weeks and crosses midnight with an exact six-hour boundary',()=>{
+  const base={weekStart:'2026-12-07',teamConfirmed:true,teamSessions:[],matches:[],coverageUntil:'2026-12-20',
+    requestedKeys:['B'],availableTimes:['06:00'],sessionSpecs:{B:{durationMin:45,preferred:{date:'2026-12-07',time:'06:00'}}}};
+  const late={date:'2026-12-06',time:'23:00',durationMin:120,intensity:'medium'};
+  const blocked=model.scheduleWeek({...base,adjacentTeamSessions:[late]});
+  assert.ok(blocked.sessions.every(s=>s.date!=='2026-12-07'),'five-hour gap after midnight is rejected');
+  assert.notEqual(blocked.restDate,'2026-12-07','practice crossing midnight occupies the rest day');
+  const exact=model.scheduleWeek({...base,adjacentTeamSessions:[{...late,time:'22:00'}]});
+  assert.equal(exact.sessions[0].date,'2026-12-07');assert.equal(exact.sessions[0].time,'06:00');
+  assert.equal(model.scheduleWeek({...base,adjacentTeamSessions:[{...late,time:'bad'}]}).sessions.length,0);
 });
 test('unknown kickoff is reserved conservatively and missing future coverage does not imply a winter break',()=>{
   const o=standard(),p=model.scheduleWeek({...o,matches:o.matches.map(({time,...m})=>m)});
