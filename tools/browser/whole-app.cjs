@@ -113,7 +113,7 @@ async function persistNegative(p){
   await p.locator('[data-a="progTab"][data-v="doziranje"]').click();const goal=p.locator('[data-a="setGoal"][aria-pressed="false"]').first();const id=await goal.getAttribute('data-v');
   const original=await p.evaluate(()=>localStorage.getItem('mt.settings'));await settingsBlocked(p,true);await goal.click();assert.equal(await p.locator('[data-a="setGoal"][data-v="'+id+'"]').getAttribute('aria-pressed'),'false');
   if(!await p.locator('#matchadd').isVisible())await p.locator('#matchadd').locator('xpath=ancestor::details[1]/summary').click();
-  await p.locator('#matchadd').fill('2026-11-06');await A(p,'matchAdd').click();assert.equal(await p.evaluate(()=>localStorage.getItem('mt.settings')),original);assert.match(await p.locator('.toast').innerText(),/nije spremljena/i);
+  await p.locator('#matchadd').fill('2026-11-06');await A(p,'matchAdd').click();assert.equal(await p.evaluate(()=>localStorage.getItem('mt.settings')),original);assert.match(await p.locator('.toast').innerText(),/^Raspored nije spremljen\./);
   await settingsBlocked(p,false);
   record('rejected-goal-match',{unchanged:true,retryable:true});
 }
