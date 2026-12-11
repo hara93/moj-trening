@@ -2,6 +2,8 @@ const CACHE = 'mt-v1.28.0';
 const SHELL = ['./', './index.html', './style.css', './dashboard.css', './history.css', './player-dose.css', './starting-load.css', './today.css', './progress.css', './team.css', './workout.css', './training-load.css', './app-layout.css', './breath.css', './charts.css', './hash.js', './data.js', './seed-history.js', './media.js', './pitch.js', './loadfx.js', './body.js', './month-plan.js', './muscle-work.js', './training-load.js', './dashboard.js', './history-store.js', './team.js', './history-model.js', './history.js', './player-dose.js', './session-clock.js', './set-pace.js', './starting-load.js', './today-model.js', './today-view.js', './bar-chart.js', './exercise-trend.js', './progress-model.js', './progress-view.js', './workout-model.js', './cinema-model.js', './workout-view.js', './training-load-view.js', './breath.js', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 SHELL.push('./treninzi/gornji-dio-nakon-utakmice-60min.json');
 SHELL.push('./match-schedule.js','./season-plan.js','./season-replan.js','./season-view.js','./season.css');
+// the bike trainer is its own page under bicikl/; it is kept offline too
+SHELL.push('./bicikl/index.html');
 // pictures, thumbnails and font files stay from one version to the next (a new version must not take away, e.g. offline at
 // the gym, what was already shown); each is saved the first time a screen shows it
 const MEDIA = 'mt-media';
@@ -21,7 +23,9 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
   .map(k => moveMedia(k).catch(() => {}).then(() => caches.delete(k)))))); self.clients.claim(); });
 // the page asks which version took over, to reload into it when nothing is open
 self.addEventListener('message', e => { if (e.data === 'mt-version' && e.source) e.source.postMessage({ mtCache: CACHE }); });
-const saved = req => caches.open(store(req)).then(c => c.match(req).then(r => r || (req.mode === 'navigate' ? c.match('./index.html') : undefined)));
+// a page that is not saved yet falls back to its own app: under bicikl/ the bike trainer, elsewhere the main app
+const page = req => /\/bicikl\/(?:index\.html)?$/.test(new URL(req.url).pathname) ? './bicikl/index.html' : './index.html';
+const saved = req => caches.open(store(req)).then(c => c.match(req).then(r => r || (req.mode === 'navigate' ? c.match(page(req)) : undefined)));
 // from the server; a good answer is kept in the saved copy (the worker stays awake until it is written)
 const fresh = (e, req) => fetch(req).then(r => {
   if (r.ok && r.status === 200) { const cp = r.clone(), w = caches.open(store(req)).then(c => c.put(req, cp)).catch(() => {}); try { e.waitUntil(w); } catch(_){} }
