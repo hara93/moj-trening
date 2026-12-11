@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Trening na biciklu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Plan: "Aurora". A midnight ground lit by two soft glows, one of which takes the colour of the ride's state; frosted glass cards;
+   Manrope in heavy weights; a single lime accent that means "go" and "in the zone". One column, the main action low, a floating tab bar. */
+:root{--bg:#060914;--text:#F4F6FF;--sec:rgba(244,246,255,.66);--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);--lime:#C8F53C;--on-lime:#0B1002;--blue:#7CC0FF;--on-blue:#06162B;--red:#FF8A8A;--on-red:#2B0606;--font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:dark}
+html,body{height:100%;margin:0}
+html{background:#060914}
+body{background:var(--bg);color:var(--text);font:500 15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.sec{color:var(--sec)}
+.lab{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sec)}
+.num{font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:28px;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.07);font-size:13px;font-weight:700;white-space:nowrap}
+.round{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.07);display:grid;place-items:center}
+.cta{height:58px;width:100%;border-radius:29px;background:var(--lime);color:var(--on-lime);display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:800;box-shadow:0 14px 36px -10px rgba(200,245,60,.55)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-view="home" data-state="none">
+
+<style>
+.app{position:relative;isolation:isolate;height:100%;max-width:520px;margin:0 auto;overflow:hidden;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));--state:rgba(255,255,255,.14);--on-state:var(--text);--glow:#12C8B5}
+.app[data-state="ok"]{--state:var(--lime);--on-state:var(--on-lime);--glow:#1FD67A}
+.app[data-state="low"]{--state:var(--blue);--on-state:var(--on-blue);--glow:#2F7BFF}
+.app[data-state="high"]{--state:var(--red);--on-state:var(--on-red);--glow:#FF4D5E}
+.glow{position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.g1{left:-170px;top:-150px;width:430px;height:430px;background:#3D4DFF;opacity:.42;filter:blur(90px)}
+.g2{left:calc(100% - 190px);top:300px;width:380px;height:380px;background:#12C8B5;opacity:.22;filter:blur(100px);transition:background-color .5s,opacity .5s}
+.app[data-view="ride"] .g1{opacity:.3}
+.app[data-view="ride"] .g2{left:calc(50% - 180px);top:230px;width:360px;height:360px;background:var(--glow);opacity:.34}
+.app[data-view="ride"][data-state="none"] .g2{opacity:.12}
+.app[data-view="sum"] .g2{left:calc(50% - 180px);top:-120px;background:#1FD67A;opacity:.28}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:44px;margin-bottom:16px}
+.top .date{font-size:13px;font-weight:500;color:var(--sec)}
+.top-r{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);flex:none;display:inline-block}
+.dot.on{background:var(--lime)}
+.dot.wait{background:var(--blue)}
+.view{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));scrollbar-width:none}
+.view:not(.ride):not(#v-sum){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 100px),transparent calc(100% - 46px));mask-image:linear-gradient(to bottom,#000 calc(100% - 100px),transparent calc(100% - 46px))}
+.view::-webkit-scrollbar{display:none}
+.view>*{flex:none}
+.tabs{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:252px;height:62px;padding:8px;border-radius:31px;background:rgba(20,24,44,.72);border:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);z-index:5}
+.tabs button{border-radius:23px;display:grid;place-items:center;color:var(--sec)}
+.tabs button[aria-current="page"]{background:rgba(255,255,255,.14);color:var(--text)}
+</style>
+<div class="glow g1" aria-hidden="true"></div>
+<div class="glow g2" aria-hidden="true"></div>
+<header class="top" id="top">
+  <div id="topL"></div>
+  <div class="top-r">
+    <button class="pill" type="button" data-act="conn" aria-label="Bicikl i senzori"><span class="dot" id="connDot"></span><span id="connTxt">Bicikl</span></button>
+    <button class="round" type="button" data-act="settings" aria-label="Postavke"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  </div>
+</header>
+
+<style>
+.hero{flex:1 0 auto;min-height:380px;padding:20px;border-radius:32px;display:flex;flex-direction:column;gap:12px}
+.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--lime);background:rgba(200,245,60,.12);border-radius:10px;padding:6px 10px}
+.hero .lvl{font-size:13px;font-weight:600;color:var(--sec)}
+.wname{font-size:48px;line-height:50px;font-weight:800;letter-spacing:-.04em}
+.struct{font-size:15px;line-height:22px;margin-top:4px}
+.why{font-size:13px;line-height:18px}
+.prof{flex:1;min-height:84px;width:100%;display:block}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pillbtn{height:44px;padding:0 14px;border-radius:22px;background:var(--glass2);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile2{border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile2 .num{font-size:26px;line-height:30px;letter-spacing:-.03em}
+</style>
+<main class="view" id="v-home">
+  <h1 id="hTitle">Spreman za trening?</h1>
+  <section class="glass hero" id="today" aria-label="Današnji trening"></section>
+  <div class="tiles2" id="tiles"></div>
+</main>
+
+<style>
+.libnote{font-size:14px;line-height:20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wcard{min-height:176px;border-radius:26px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.wcard.cur{background:rgba(200,245,60,.07);border-color:rgba(200,245,60,.55)}
+.wcard-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.wcard b{font-size:18px;line-height:24px;font-weight:800;letter-spacing:-.02em}
+.wcard .lv{font-size:13px;font-weight:700;color:var(--sec)}
+.wcard svg{flex:1;min-height:64px;width:100%;display:block}
+.wcard-bot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;line-height:16px;color:var(--sec)}
+.tag{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--lime)}
+</style>
+<main class="view" id="v-lib" hidden>
+  <p class="sec libnote">Razina raste kad trening odradiš čisto.</p>
+  <div class="grid" id="lib"></div>
+</main>
+
+<style>
+#v-prog{gap:12px}
+.pcard{border-radius:30px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.ftp{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px}
+.ftp-l{display:flex;flex-direction:column;gap:4px}
+.ftp .num{font-size:64px;line-height:62px;letter-spacing:-.05em}
+.ftp .unit{font-size:18px;font-weight:700;color:var(--sec);margin-left:6px}
+.ftp .delta{font-size:13px;line-height:18px;font-weight:700}
+.lvrow{display:grid;grid-template-columns:68px 1fr 40px;align-items:center;gap:12px;font-size:14px;font-weight:700}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.1);display:flex}
+.bar i{border-radius:5px;background:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.lvrow b{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.row2{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.row2 .num{font-size:20px;line-height:24px;letter-spacing:-.02em}
+.week svg{width:100%;height:150px;display:block}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;font-weight:600;color:var(--sec)}
+.days .now{color:var(--text);font-weight:800}
+.hist ul{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.hist li:first-child{border-top:0;padding-top:0}
+.hist li:last-child{padding-bottom:0}
+.h-t{font-weight:700}
+.h-s{font-size:13px;color:var(--sec)}
+.h-n{display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:13px;color:var(--sec);white-space:nowrap}
+.badge{border-radius:10px;padding:2px 8px;font-weight:800;font-size:12px;background:rgba(255,255,255,.1);color:var(--text)}
+.badge.up{background:rgba(200,245,60,.14);color:var(--lime)}
+.badge.down{background:rgba(124,192,255,.16);color:var(--blue)}
+.note{font-size:13px;line-height:19px;color:var(--sec);max-width:60ch}
+</style>
+<main class="view" id="v-prog" hidden>
+  <section class="glass pcard ftp" id="pFtp" aria-label="FTP"></section>
+  <section class="glass pcard" id="pLv" aria-label="Razine"></section>
+  <section class="glass pcard week" id="pWeek" aria-label="Ovaj tjedan"></section>
+  <section class="glass pcard hist" id="hist" aria-label="Zadnje vožnje"></section>
+</main>
+
+<style>
+.ride{gap:0;padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}
+.r-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.r-top .pill{height:40px;min-width:0}
+.r-top .pill span{overflow:hidden;text-overflow:ellipsis}
+.r-count{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.r-count .num{font-size:68px;line-height:64px;transition:color .2s}
+.r-count .num.soon{color:var(--blue)}
+.r-count .sec{font-size:14px;line-height:20px}
+.gauge{position:relative;container-type:inline-size;width:min(310px,100%,46vh);aspect-ratio:1;margin:12px auto 0}
+.gauge>svg{width:100%;height:100%;display:block;overflow:visible}
+.g-track,.g-zone,.g-zoneglow,.g-gap{fill:none;stroke-linecap:round}
+.g-track{stroke:rgba(255,255,255,.09);stroke-width:22}
+.g-zone{stroke:var(--lime);stroke-width:22;transition:opacity .3s}
+.g-zoneglow{stroke:var(--lime);stroke-opacity:.55;stroke-width:22;filter:blur(12px);transition:opacity .3s}
+.app:not([data-state="ok"]) .g-zoneglow{opacity:0}
+.app[data-state="low"] .g-zone,.app[data-state="high"] .g-zone{opacity:.5}
+.g-gap{stroke:var(--state);stroke-width:6}
+.g-knobg{transform-origin:160px 160px;transition:transform .35s ease-out}
+.g-knob{fill:#fff;stroke:#060914;stroke-width:4;transition:fill .3s}
+.app[data-state="low"] .g-knob{fill:var(--blue)}
+.app[data-state="high"] .g-knob{fill:var(--red)}
+.gauge text{font:600 12px var(--font);fill:rgba(244,246,255,.66);text-anchor:middle}
+.g-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+.pow{font-size:116px;font-size:37.4cqw;line-height:.86;letter-spacing:-.05em;transition:color .3s}
+.app[data-state="low"] .pow{color:var(--blue)}
+.app[data-state="high"] .pow{color:var(--red)}
+.g-center .sec{font-size:14px;line-height:20px;font-weight:600}
+.cue{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:44px;padding:0 20px;border-radius:22px;background:var(--state);color:var(--on-state);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;white-space:nowrap;transition:background-color .3s,color .3s}
+.app[data-state="ok"] .cue{box-shadow:0 12px 30px -10px rgba(200,245,60,.6)}
+.r-tiles{margin-top:auto;padding-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rt{border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--glass);border:1px solid var(--line);transition:border-color .3s,background-color .3s}
+.rt .lab{letter-spacing:.08em}
+.rt .num{font-size:30px;line-height:34px;letter-spacing:-.03em}
+.rt .num.off{color:var(--blue)}
+.rt small{font-size:11px;line-height:14px;color:var(--sec)}
+.rt.hint{background:color-mix(in srgb,var(--state) 12%,transparent);border-color:var(--state)}
+.rt.hint small{color:var(--state);font-weight:700}
+.r-ctl{margin-top:auto;padding-top:16px;display:flex;align-items:center;justify-content:center;gap:22px}
+.rc{width:54px;height:54px;border:1px solid var(--line);border-radius:27px;background:rgba(255,255,255,.07);display:grid;place-items:center}
+.rc.main{width:68px;height:68px;border:0;border-radius:34px;background:#fff;color:#060914}
+.rc.stop{color:#FF8A8A}
+.rc.wide{width:auto;padding:0 18px;font-size:14px;font-weight:800}
+</style>
+<main class="view ride" id="v-ride" hidden>
+  <div class="r-top">
+    <div class="pill"><span id="rSeg"></span></div>
+    <div class="pill"><span class="sec" id="rTotL" style="font-weight:500">još</span><span class="num" id="rTotal" style="letter-spacing:0;font-weight:700"></span></div>
+  </div>
+  <div class="r-count">
+    <div class="num" id="rClock" aria-label="Preostalo u ovom dijelu"></div>
+    <div class="sec" id="rNext"></div>
+  </div>
+  <div class="gauge">
+    <svg viewBox="0 0 320 320" role="img" aria-label="Pokazivač snage prema ciljanoj zoni">
+      <path class="g-track" d="M66.66 253.34 A132 132 0 1 1 253.34 253.34"/>
+      <path class="g-zoneglow" id="rZoneG" d="M66.66 253.34 A132 132 0 1 1 253.34 253.34"/>
+      <path class="g-zone" id="rZone" d="M66.66 253.34 A132 132 0 1 1 253.34 253.34"/>
+      <path class="g-gap" id="rGap" d="M66.66 253.34 A132 132 0 1 1 253.34 253.34"/>
+      <g class="g-knobg" id="rKnobG"><circle class="g-knob" cx="66.66" cy="253.34" r="15"/></g>
+      <text x="34" y="262" id="rLo"></text>
+      <text x="286" y="262" id="rHi"></text>
+    </svg>
+    <div class="g-center">
+      <div class="lab" style="font-weight:800;letter-spacing:.14em">Snaga</div>
+      <div class="num pow" id="rPow">–</div>
+      <div class="sec" id="rTarget"></div>
+    </div>
+    <div class="cue" id="rCue" role="status"></div>
+  </div>
+  <div class="r-tiles">
+    <div class="rt"><span class="lab">Kadenca</span><span class="num" id="rCad">–</span><small id="rCadT"></small></div>
+    <div class="rt" id="rResTile"><span class="lab">Otpor</span><span class="num" id="rRes">–</span><small id="rResT"></small></div>
+    <div class="rt"><span class="lab">Puls</span><span class="num" id="rHr">–</span><small>otk/min</small></div>
+  </div>
+  <div class="r-ctl">
+    <button class="rc" type="button" data-act="skip" id="rSkip" aria-label="Preskoči na sljedeći dio"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13a1 1 0 0 0 1.55.83L15 13.7v4.8a1.5 1.5 0 0 0 3 0v-13a1.5 1.5 0 0 0-3 0v4.8L6.55 4.67A1 1 0 0 0 5 5.5z"/></svg></button>
+    <button class="rc main" type="button" data-act="pause" id="rPause" aria-label="Pauza"></button>
+    <button class="rc stop" type="button" data-act="end" id="rEnd" aria-label="Završi trening"></button>
+  </div>
+</main>
+
+<style>
+#v-sum{gap:12px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+.s-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.s-top h1{font-size:24px;line-height:30px}
+.s-top .sec{font-size:13px;line-height:18px}
+.res{border-radius:30px;padding:20px;display:flex;flex-direction:column;gap:10px;--c:var(--lime);background:color-mix(in srgb,var(--c) 7%,transparent);border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.res.down{--c:var(--blue)}
+.res.stay{--c:#F4F6FF}
+.res .chip{align-self:flex-start;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.res-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.res-h h2{font-size:48px;line-height:50px;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
+.res-h span{font-size:14px;font-weight:600;color:var(--sec);white-space:nowrap}
+.pips{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.pips i{height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.pips i.on{background:var(--c)}
+.pips i.new{box-shadow:0 0 12px var(--c)}
+.res p{font-size:14px;line-height:20px;color:rgba(244,246,255,.8)}
+.stats{border-radius:26px;padding:14px 16px;display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:80px;height:80px;flex:none}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-c .num{font-size:24px;line-height:24px;letter-spacing:-.03em}
+.ring-c small{font-size:11px;line-height:14px;font-weight:600;color:var(--sec)}
+.st3{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st3 .num{font-size:26px;line-height:30px;letter-spacing:-.03em;display:block}
+.st3 small{font-size:11px;line-height:14px;color:var(--sec)}
+.chartc{flex:1 0 auto;min-height:176px;border-radius:26px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.chartc svg{flex:1;min-height:84px;width:100%;display:block}
+.legend{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--sec)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--lime);margin-right:5px;vertical-align:middle}
+.legend i.d{height:0;border-top:2px dashed rgba(244,246,255,.7);background:none;border-radius:0}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--sec);font-variant-numeric:tabular-nums}
+.effort{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stepper{display:flex;align-items:center;gap:12px;margin-top:6px}
+.stepper .round{width:46px;height:46px}
+.stepper .val{display:flex;flex-direction:column;align-items:center;min-width:104px}
+.stepper .num{font-size:36px;line-height:36px;letter-spacing:-.03em}
+.stepper small{font-size:12px;line-height:16px;color:rgba(244,246,255,.8)}
+.jn{text-align:right}
+.jn .num{font-size:26px;line-height:30px;letter-spacing:-.03em;white-space:nowrap;display:block}
+.jn small{font-size:11px;line-height:14px;color:var(--sec)}
+</style>
+<main class="view" id="v-sum" hidden></main>
+
+<style>
+#v-set{gap:12px}
+.set{gap:0}
+.set h2{font-size:18px;line-height:24px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);min-height:56px}
+.frow:first-of-type{border-top:0}
+.frow b{display:block;font-weight:700}
+.frow small{display:block;color:var(--sec);font-size:13px;line-height:18px;max-width:44ch}
+.frow input[type=number]{width:84px;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);text-align:right;padding:0 10px;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.frow input[type=checkbox]{width:26px;height:26px;accent-color:var(--lime);flex:none}
+.set textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:10px;font:500 12px/1.4 ui-monospace,Menlo,monospace;margin:10px 0}
+.set pre{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:500 12px/1.5 ui-monospace,Menlo,monospace;color:var(--sec);background:rgba(0,0,0,.25);border-radius:14px;padding:10px}
+.wrap{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 18px;border-radius:24px;background:var(--glass2);border:1px solid var(--line);font-weight:700;font-size:15px}
+.btn.primary{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
+.btn.danger{color:var(--red)}
+</style>
+<main class="view" id="v-set" hidden></main>
+
+<nav class="tabs" id="tabs" aria-label="Glavna navigacija">
+  <button type="button" data-act="tab" data-v="home" aria-label="Danas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 5.8l6.3 4.2L10 16.2z"/></svg></button>
+  <button type="button" data-act="tab" data-v="lib" aria-label="Treninzi"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg></button>
+  <button type="button" data-act="tab" data-v="prog" aria-label="Napredak"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="13" width="5" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="13" rx="1.5"/><rect x="16" y="3" width="5" height="18" rx="1.5"/></svg></button>
+</nav>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(3,5,12,.72);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#0E1328;border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom,0px));width:100%;max-width:520px;max-height:88%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.sheet h2{font-size:20px;line-height:26px;font-weight:800;letter-spacing:-.02em}
+.opt{min-height:58px;border-radius:18px;background:var(--glass2);border:1px solid var(--line);padding:10px 16px;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.opt b{font-weight:800;font-size:16px}
+.opt small{font-size:13px;color:var(--sec)}
+.opt.on{border-color:var(--lime);background:rgba(200,245,60,.08)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.grow{flex:1;min-width:0}
+.name{font-weight:700;font-size:16px;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.live{font-variant-numeric:tabular-nums;color:var(--sec);font-size:13px;margin-top:2px}
+.link{color:var(--lime);font-weight:700;min-height:44px;text-align:left}
+.toast{position:fixed;left:50%;bottom:max(96px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#F4F6FF;color:#060914;font-weight:700;border-radius:16px;padding:12px 16px;z-index:20;max-width:calc(100% - 40px);text-align:center}
+</style>
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+</div>
+<script>
+/*CORE-START*/
+const Core = (() => {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round5 = x => Math.round(x / 5) * 5;
+  const TYPES = {
+    ramp:   {name: 'Ramp test', hard: true, desc: 'Mjeri FTP: svake minute 20 W više, dok možeš držati.'},
+    rec:    {name: 'Oporavak', desc: 'Lagano okretanje za umorne noge.'},
+    z2:     {name: 'Baza', lvl: true, desc: 'Mirna aerobna vožnja na kojoj možeš pričati.'},
+    tempo:  {name: 'Tempo', lvl: true, hard: true, desc: 'Dugi intervali malo ispod praga.'},
+    vo2:    {name: 'VO2 max', lvl: true, hard: true, desc: 'Kratki intervali iznad praga, s jednako dugim odmorom.'},
+    sprint: {name: 'Sprint', lvl: true, hard: true, desc: 'Ponavljani sprintevi punom snagom, kratak odmor.'},
+  };
+  const ORDER = ['ramp', 'rec', 'z2', 'tempo', 'vo2', 'sprint'];
+  const HARD_ROT = ['tempo', 'vo2', 'sprint'];
+  // per level 1..10: tempo [reps, seconds]; VO2 [reps, seconds, rest]; sprint [sets, reps, seconds, rest]
+  const TEMPO = [[2,300],[2,360],[2,480],[3,360],[2,600],[2,720],[3,600],[3,720],[2,1200],[3,900]];
+  const VO2 = [[5,60,90],[6,60,75],[5,90,90],[6,90,90],[5,120,120],[6,120,120],[5,150,150],[5,180,180],[6,180,180],[5,240,210]];
+  const VO2_PCT = {60: 1.20, 90: 1.16, 120: 1.13, 150: 1.11, 180: 1.09, 240: 1.06};
+  const SPRINT = [[1,6,10,50],[2,5,10,50],[2,6,10,45],[2,6,15,60],[2,6,15,45],[3,5,15,45],[3,6,15,45],[3,6,20,60],[3,6,20,40],[3,8,20,40]];
+  const S = (kind, label, dur, pct, cad, x) => Object.assign({kind, label, dur, pct, cad}, x || {});
+
+  function fmtDur(s) {
+    s = Math.round(s);
+    if (s < 60) return s + ' s';
+    if (s % 60 === 0) return (s / 60) + ' min';
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min';
+  }
+
+  // A workout is a list of segments. `scale` < 1 says the level's full dose did not fit the chosen time.
+  function build(type, level, minutes) {
+    const L = clamp(Math.round(level || 1), 1, 10), total = Math.round(minutes * 60), segs = [];
+    let scale = 1, meta = {};
+    const warmA = () => { segs.push(S('warm','Zagrijavanje 1/3',180,.50,[80,90]), S('warm','Zagrijavanje 2/3',120,.65,[85,95]), S('warm','Zagrijavanje 3/3',60,.80,[85,95])); return 360; };
+    const warmB = () => { segs.push(S('warm','Zagrijavanje 1/5',180,.50,[80,90]), S('warm','Zagrijavanje 2/5',120,.65,[85,95]), S('warm','Zagrijavanje 3/5',60,.85,[90,100]), S('warm','Zagrijavanje 4/5',30,1.05,[95,105]), S('warm','Zagrijavanje 5/5',90,.50,[80,90])); return 480; };
+    const fillCool = (left, cool) => {
+      if (left >= 180) { segs.push(S('fill','Baza do kraja',left,.65,[85,95])); left = 0; }
+      segs.push(S('cool','Hlađenje',cool + left,.45,[75,90]));
+    };
+    if (type === 'ramp') {
+      segs.push(S('warm','Zagrijavanje',300,null,[80,95],{w:80}));
+      for (let i = 0; i < 21; i++) segs.push(S('work','Stepenica ' + (i + 1),60,null,[80,100],{w:100 + 20 * i}));
+      segs.push(S('cool','Hlađenje',180,null,[75,90],{w:70}));
+    } else if (type === 'rec') {
+      const d = Math.min(total, 1800);
+      segs.push(S('warm','Uvod',180,.45,[80,90]), S('work','Oporavak',d - 180,.52,[85,95]));
+      meta = {len: d - 180, pct: .52};
+    } else if (type === 'z2') {
+      const pct = .60 + .012 * (L - 1), main = total - 300 - 180, n = Math.max(1, Math.round(main / 600)), each = Math.floor(main / n);
+      segs.push(S('warm','Zagrijavanje',300,.50,[80,90]));
+      for (let i = 0; i < n; i++) segs.push(S('work','Baza ' + (i + 1) + '/' + n, i === n - 1 ? main - each * (n - 1) : each, pct, i % 2 ? [90,100] : [85,95]));
+      segs.push(S('cool','Hlađenje',180,.45,[75,90]));
+      meta = {len: main, pct};
+    } else if (type === 'tempo') {
+      let reps = TEMPO[L - 1][0], len = TEMPO[L - 1][1], rest = clamp(Math.round(len / 3 / 30) * 30, 120, 300);
+      const pct = .86 + .01 * (L - 1), main = total - warmA() - 240;
+      let block = reps * len + (reps - 1) * rest;
+      if (block > main) {
+        scale = main / block;
+        len = Math.max(120, Math.floor(len * scale / 15) * 15); rest = Math.max(60, Math.floor(rest * scale / 15) * 15);
+        block = reps * len + (reps - 1) * rest;
+        while (block > main && reps > 1) { reps--; block = reps * len + (reps - 1) * rest; }
+      }
+      for (let i = 0; i < reps; i++) { segs.push(S('work','Interval ' + (i + 1) + '/' + reps,len,pct,[85,95])); if (i < reps - 1) segs.push(S('rest','Odmor',rest,.50,[80,90])); }
+      fillCool(main - block, 240);
+      meta = {reps, len, rest, pct};
+    } else if (type === 'vo2') {
+      let reps = VO2[L - 1][0]; const len = VO2[L - 1][1], rest = VO2[L - 1][2], pct = VO2_PCT[len], main = total - warmB() - 300;
+      let block = reps * len + (reps - 1) * rest;
+      if (block > main) { const fit = Math.max(2, Math.floor((main + rest) / (len + rest))); scale = fit / reps; reps = fit; block = reps * len + (reps - 1) * rest; }
+      for (let i = 0; i < reps; i++) { segs.push(S('work','Interval ' + (i + 1) + '/' + reps,len,pct,[95,105])); if (i < reps - 1) segs.push(S('rest','Odmor',rest,.45,[75,90])); }
+      fillCool(main - block, 300);
+      meta = {reps, len, rest, pct};
+    } else if (type === 'sprint') {
+      let sets = SPRINT[L - 1][0]; const reps = SPRINT[L - 1][1], on = SPRINT[L - 1][2], off = SPRINT[L - 1][3], setRest = 180, main = total - warmB() - 300;
+      const setDur = reps * on + (reps - 1) * off; let block = sets * setDur + (sets - 1) * setRest;
+      if (block > main) { const fit = Math.max(1, Math.floor((main + setRest) / (setDur + setRest))); scale = fit / sets; sets = fit; block = sets * setDur + (sets - 1) * setRest; }
+      for (let s = 0; s < sets; s++) {
+        for (let i = 0; i < reps; i++) {
+          segs.push(S('work','Sprint ' + (i + 1) + '/' + reps + (sets > 1 ? ' · serija ' + (s + 1) + '/' + sets : ''),on,null,[110,130],{max:true}));
+          if (i < reps - 1) segs.push(S('rest','Lagano',off,.40,[70,90]));
+        }
+        if (s < sets - 1) segs.push(S('rest','Odmor između serija',setRest,.45,[75,90]));
+      }
+      fillCool(main - block, 300);
+      meta = {sets, reps, on, off};
+    } else throw new Error('Nepoznat trening: ' + type);
+    const sum = segs.reduce((a, s) => a + s.dur, 0);
+    return {type, name: TYPES[type].name, level: TYPES[type].lvl ? L : null, segs, total: sum, minutes: Math.round(sum / 60), scale, meta};
+  }
+
+  // Power target of one segment at this FTP. A sprint has only a floor.
+  function target(seg, ftp) {
+    if (seg.max) return {w: null, lo: round5(ftp * 1.3), hi: null, max: true};
+    const w = seg.w != null ? seg.w : round5(seg.pct * ftp), tol = Math.max(8, w * .07);
+    return {w, lo: Math.round(w - tol), hi: Math.round(w + tol), max: false};
+  }
+  function inBand(t, p, type) {
+    if (t.max) return p >= t.lo;
+    if (type === 'z2' || type === 'rec') return p >= t.lo && p <= t.hi * 1.08;
+    return p >= t.lo;
+  }
+  function describe(wo, ftp) {
+    const m = wo.meta, W = pct => target({pct}, ftp).w;
+    if (wo.type === 'ramp') return 'Stepenice po 1 min od 100 W, svaka 20 W teža. Vozi dok možeš držati cilj.';
+    if (wo.type === 'rec') return fmtDur(m.len) + ' laganog okretanja na ' + W(m.pct) + ' W';
+    if (wo.type === 'z2') return fmtDur(m.len) + ' mirno na ' + W(m.pct) + ' W';
+    if (wo.type === 'sprint') return (m.sets > 1 ? m.sets + ' serije, u svakoj ' : '') + m.reps + ' sprinteva po ' + m.on + ' s, odmor ' + m.off + ' s';
+    return m.reps + ' × ' + fmtDur(m.len) + ' na ' + W(m.pct) + ' W, odmor ' + fmtDur(m.rest);
+  }
+  // What to tell the rider right now. The knob is manual, so the cue names the thing to change.
+  function cue(seg, t, p, cad) {
+    if (p == null) return {state: 'none', text: t.max ? 'Sprint punom snagom' : 'Drži ' + t.w + ' W'};
+    if (t.max) return p >= t.lo ? {state: 'ok', text: 'Drži maksimum'} : {state: 'low', text: 'Jače, punom snagom'};
+    const slow = cad != null && cad < seg.cad[0] - 2, fast = cad != null && cad > seg.cad[1] + 2;
+    if (p < t.lo) return {state: 'low', text: slow ? 'Brže okreći' : 'Pojačaj otpor'};
+    if (p > t.hi) return {state: 'high', text: fast ? 'Sporije okreći' : 'Smanji otpor'};
+    return {state: 'ok', text: slow ? 'U zoni, malo brže' : fast ? 'U zoni, malo sporije' : 'U zoni'};
+  }
+
+  // After a ride: move the level of that workout type, and nudge FTP when the evidence repeats.
+  // e: {type, completion 0..1, compliance 0..1|null, rpe 0..10, hasPower, scale, ftpNew}
+  function adapt(p, e) {
+    const r = {outcome: 'none', levelFrom: null, levelTo: null, ftpFrom: p.ftp, ftpTo: p.ftp, easyStreak: p.easyStreak || 0, failStreak: p.failStreak || 0, text: ''};
+    const name = TYPES[e.type].name;
+    if (e.type === 'ramp') {
+      if (e.ftpNew) { r.outcome = 'test'; r.ftpTo = e.ftpNew; r.easyStreak = 0; r.failStreak = 0; r.text = 'Novi FTP je ' + e.ftpNew + ' W (prije ' + p.ftp + ' W). Svi ciljevi se računaju iz njega.'; }
+      else r.text = 'Test je bio prekratak za procjenu. FTP ostaje ' + p.ftp + ' W.';
+      return r;
+    }
+    if (!TYPES[e.type].lvl) { r.text = 'Oporavak odrađen. Razine ostaju iste.'; return r; }
+    const L = (p.levels && p.levels[e.type]) || 1, c = e.compliance, rpe = e.rpe;
+    let o;
+    if (e.type === 'z2') o = (e.completion < .8 || rpe >= 8) ? 'down' : (e.completion >= .95 && (c == null || c >= .8) && rpe <= 5) ? 'up' : 'stay';
+    else o = (e.completion < .8 || (c != null && c < .7)) ? 'down' : (c != null ? (c >= .85 && rpe <= 8) : (e.completion >= .95 && rpe <= 7)) ? 'up' : 'stay';
+    const clean = o === 'up';
+    let step = o === 'up' ? ((c == null || c >= .92) && rpe <= 4 ? 2 : 1) : o === 'down' ? -1 : 0;
+    let capped = false, top = false;
+    if (step > 0 && e.scale < .8) { step = 0; capped = true; }
+    if (step > 0 && L === 10) { step = -2; top = true; }
+    const to = clamp(L + step, 1, 10);
+    r.levelFrom = L; r.levelTo = to; r.outcome = to > L ? 'up' : to < L && !top ? 'down' : top ? 'up' : 'stay';
+    let ftp = p.ftp;
+    if (top) ftp = Math.round(ftp * 1.03);
+    if (e.hasPower && (e.type === 'tempo' || e.type === 'vo2')) {
+      r.easyStreak = clean && rpe <= 5 ? r.easyStreak + 1 : 0;
+      r.failStreak = o === 'down' ? r.failStreak + 1 : 0;
+      if (r.easyStreak >= 2 && !top) { ftp = Math.round(ftp * 1.03); r.easyStreak = 0; }
+      if (r.failStreak >= 2) { ftp = Math.round(ftp * .97); r.failStreak = 0; }
+    }
+    r.ftpTo = ftp;
+    if (top) r.text = name + ' je bio na najvišoj razini i odrađen je čisto. Dižem FTP, a razina se vraća na ' + to + '.';
+    else if (capped) r.text = 'Čisto odrađeno, ali trening je bio skraćen zbog vremena. Za razinu ' + (L + 1) + ' odaberi dulji trening.';
+    else if (to > L) r.text = 'Čisto odrađeno. ' + name + ': razina ' + L + ' → ' + to + '.';
+    else if (to < L) r.text = 'Danas preteško. ' + name + ': razina ' + L + ' → ' + to + '.';
+    else if (o === 'down') r.text = 'Danas preteško. ' + name + ' ostaje na razini 1.';
+    else if (o === 'up') r.text = 'Čisto odrađeno. ' + name + ' ostaje na razini ' + L + '.';
+    else r.text = 'Na granici. ' + name + ' ostaje na razini ' + L + '.';
+    if (ftp !== p.ftp) r.text += ' FTP ' + p.ftp + ' → ' + ftp + ' W.';
+    return r;
+  }
+
+  // Which workout today. history is newest first.
+  function recommend(p, legs, now) {
+    const h = p.history || [], day = 864e5;
+    if (!p.ftpTestedAt && !h.some(x => x.type === 'ramp') && legs !== 'tired')
+      return {type: 'ramp', why: 'Prvo mjerimo FTP, da ciljevi budu tvoji, a ne procjena.'};
+    if (legs === 'tired') return {type: 'rec', why: 'Noge su umorne. Lagano okretanje ubrzava oporavak.'};
+    if (p.ftpTestedAt && now - p.ftpTestedAt > 42 * day && legs === 'fresh')
+      return {type: 'ramp', why: 'FTP je mjeren prije više od 6 tjedana, a svjež si. Vrijeme je za novi test.'};
+    const lastHard = h.find(x => TYPES[x.type] && TYPES[x.type].hard && x.completion >= .5);
+    if (lastHard) {
+      const hrs = (now - lastHard.ts) / 36e5, freshOk = legs === 'fresh' && hrs >= 20 && lastHard.rpe <= 7;
+      if (hrs < 40 && !freshOk) return {type: 'z2', why: 'Zadnji teški trening bio je prije ' + Math.max(1, Math.round(hrs)) + ' h. Danas baza.'};
+    }
+    let pick = null, oldest = Infinity;
+    for (const t of HARD_ROT) { const last = h.find(x => x.type === t), ts = last ? last.ts : 0; if (ts < oldest) { oldest = ts; pick = t; } }
+    const why = {tempo: 'Na redu je tempo: snaga koju držiš dugo.', vo2: 'Na redu je VO2 max: diže ti gornju granicu.', sprint: 'Na redu su sprintevi: ponavljana eksplozivnost, kao na utakmici.'}[pick];
+    return {type: pick, why};
+  }
+
+  // The bike reports the knob position, so the app learns watts per rpm at each position and can say where to turn it.
+  function learn(map, d) {
+    if (d.res == null || d.p == null || !d.cad || d.cad < 55 || d.p < 30) return;
+    const k = String(Math.round(d.res)), m = map[k] || (map[k] = {n: 0, k: 0});
+    m.n = Math.min(m.n + 1, 200); m.k += (d.p / d.cad - m.k) / m.n;
+  }
+  function suggestRes(map, targetW, cad) {
+    const pts = Object.keys(map || {}).map(k => ({r: +k, k: map[k].k, n: map[k].n})).filter(x => x.n >= 8).sort((a, b) => a.r - b.r);
+    if (pts.length < 2 || !cad || !targetW) return null;
+    for (let i = 1; i < pts.length; i++) if (pts[i].k < pts[i - 1].k) pts[i].k = pts[i - 1].k;
+    const q = targetW / cad; let a = null, b = null;
+    for (let i = 0; i < pts.length - 1; i++) if (pts[i].k <= q && q <= pts[i + 1].k && pts[i + 1].k > pts[i].k) { a = pts[i]; b = pts[i + 1]; break; }
+    if (!a) { if (q < pts[0].k) { a = pts[0]; b = pts[1]; } else { a = pts[pts.length - 2]; b = pts[pts.length - 1]; } }
+    if (b.k - a.k <= 1e-6) return null;
+    const r = a.r + (q - a.k) * (b.r - a.r) / (b.k - a.k);
+    if (r < pts[0].r - 15 || r > pts[pts.length - 1].r + 15) return null;
+    return clamp(Math.round(r), 1, 100);
+  }
+
+  // FTMS Indoor Bike Data (0x2AD2). Only the fields a packet carries are returned, so split packets merge.
+  function parseIBD(dv) {
+    const o = {};
+    if (!dv || dv.byteLength < 2) return o;
+    const f = dv.getUint16(0, true); let i = 2; o.flags = f;
+    try {
+      if (!(f & 1)) { o.spd = dv.getUint16(i, true) / 100; i += 2; }
+      if (f & 2) { o.avgSpd = dv.getUint16(i, true) / 100; i += 2; }
+      if (f & 4) { o.cad = dv.getUint16(i, true) / 2; i += 2; }
+      if (f & 8) { o.avgCad = dv.getUint16(i, true) / 2; i += 2; }
+      if (f & 16) { o.dist = dv.getUint16(i, true) + (dv.getUint8(i + 2) << 16); i += 3; }
+      if (f & 32) { o.res = dv.getInt16(i, true); i += 2; }
+      if (f & 64) { o.p = dv.getInt16(i, true); i += 2; }
+      if (f & 128) { o.avgP = dv.getInt16(i, true); i += 2; }
+      if (f & 256) { o.kcal = dv.getUint16(i, true); i += 5; }
+      if (f & 512) { o.hr = dv.getUint8(i); i += 1; }
+      if (f & 1024) { o.met = dv.getUint8(i) / 10; i += 1; }
+      if (f & 2048) { o.elapsed = dv.getUint16(i, true); i += 2; }
+      if (f & 4096) { o.remaining = dv.getUint16(i, true); i += 2; }
+    } catch (e) { o.short = true; }
+    return o;
+  }
+  // Heart Rate Measurement (0x2A37)
+  function parseHR(dv) {
+    if (!dv || dv.byteLength < 2) return null;
+    try { return (dv.getUint8(0) & 1) ? dv.getUint16(1, true) : dv.getUint8(1); } catch (e) { return null; }
+  }
+  // Ramp test: FTP is 75 % of the best minute. Without power data, the last step reached stands in for it.
+  function rampFtp(best60, lastW, partialMin) {
+    const peak = best60 > 0 ? best60 : (lastW ? lastW + 20 * clamp(partialMin || 0, 0, 1) : 0);
+    return peak >= 100 ? Math.round(peak * .75) : null;
+  }
+  return {TYPES, ORDER, clamp, fmtDur, build, target, inBand, describe, cue, adapt, recommend, learn, suggestRes, parseIBD, parseHR, rampFtp};
+})();
+/*CORE-END*/
+
+const App = (() => {
+  'use strict';
+  const {TYPES, clamp, fmtDur} = Core;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const mmss = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+  const U = s => '0000' + s + '-0000-1000-8000-00805f9b34fb';
+  const FTMS = U('1826'), IBD = U('2ad2'), RES_RANGE = U('2ad6'), HRS = U('180d'), HRM = U('2a37');
+  const BT = navigator.bluetooth || navigator.webble || null;
+  const hasBT = !!(BT && typeof BT.requestDevice === 'function');
+  const K = 'mt.bike.v1';
+  // each workout has its own colour; lime is also the colour of "in the zone"
+  const COLOR = {ramp: '#FFFFFF', rec: '#7CC0FF', z2: '#3CE0C8', tempo: '#C8F53C', vo2: '#FF8A5C', sprint: '#B79CFF'};
+  const ACC = {ramp: 'ramp test', rec: 'oporavak', z2: 'bazu', tempo: 'tempo', vo2: 'VO2 max', sprint: 'sprint'};
+  const SHORT = {ramp: 'Mjeri tvoj FTP', rec: 'Za umorne noge', z2: 'Mirno i dugo', tempo: 'Ispod praga', vo2: 'Kratko, iznad praga', sprint: 'Punom snagom'};
+  const LEGS = {fresh: 'svježe', normal: 'normalno', tired: 'umorne'};
+  const GL = 132 * 1.5 * Math.PI; // length of the 270° gauge arc
+  const I = {
+    chev: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+    playBig: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+    pause: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>',
+    stop: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>',
+    check: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    up: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>',
+    down: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5.5 12.5L12 19l6.5-6.5"/></svg>',
+    x: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    minus: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+    plus: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>',
+  };
+  const app = $('app'), el = {};
+  ['top', 'topL', 'connDot', 'connTxt', 'hTitle', 'today', 'tiles', 'lib', 'pFtp', 'pLv', 'pWeek', 'hist', 'tabs', 'scrim', 'sheet', 'toast', 'rSeg', 'rTotL', 'rTotal', 'rClock', 'rNext', 'rZone', 'rZoneG', 'rGap', 'rKnobG', 'rLo', 'rHi', 'rPow', 'rTarget', 'rCue', 'rCad', 'rCadT', 'rRes', 'rResT', 'rResTile', 'rHr', 'rPause', 'rSkip', 'rEnd']
+    .forEach(id => { el[id] = $(id); });
+  const views = {home: $('v-home'), lib: $('v-lib'), prog: $('v-prog'), ride: $('v-ride'), sum: $('v-sum'), set: $('v-set')};
+  let view = 'home';
+
+  // ---------- storage: light and local; the backup in Postavke moves it between browsers
+  function lsGet(k) { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  const settings = Object.assign({sound: true, voice: true, demo: !hasBT, fast: false, minutes: 45, legs: 'normal'}, lsGet(K + ':settings') || {});
+  const saveSettings = () => lsSet(K + ':settings', settings);
+  const pkey = () => K + (settings.demo ? ':demo' : ':real');
+  const blank = ftp => ({ftp, ftpTestedAt: null, levels: {z2: 1, tempo: 1, vo2: 1, sprint: 1}, easyStreak: 0, failStreak: 0, history: [], resMap: {}});
+  let profile;
+  function loadProfile() {
+    const d = blank(settings.demo ? 220 : 200), s = lsGet(pkey()) || {};
+    profile = Object.assign({}, d, s);
+    profile.levels = Object.assign({}, d.levels, s.levels || {});
+    if (!Array.isArray(profile.history)) profile.history = [];
+    if (!profile.resMap || typeof profile.resMap !== 'object') profile.resMap = {};
+    profile.ftp = clamp(Math.round(+profile.ftp || d.ftp), 80, 500);
+  }
+  const saveProfile = () => lsSet(pkey(), profile);
+  const sel = {minutes: settings.minutes, legs: settings.legs, pick: null};
+
+  // ---------- Bluetooth: the bike (FTMS) and an optional heart-rate strap
+  const bike = {dev: null, connected: false, busy: false, manual: false, name: '', last: 0, pk: 0, d: {}, log: [], resDiv: 1, range: null, msg: ''};
+  const hrm = {dev: null, connected: false, busy: false, manual: false, name: '', last: 0, hr: null, msg: ''};
+  const hex = dv => { let s = ''; for (let i = 0; i < dv.byteLength; i++) s += dv.getUint8(i).toString(16).padStart(2, '0') + ' '; return s.trim(); };
+  function onIBD(dv) {
+    const o = Core.parseIBD(dv); bike.last = Date.now(); bike.pk++;
+    if (o.res != null) { if (o.res > 100) bike.resDiv = 10; o.res = o.res / bike.resDiv; }
+    Object.assign(bike.d, o);
+    bike.log.push({t: bike.last, hex: hex(dv), o}); if (bike.log.length > 20) bike.log.shift();
+  }
+  async function linkBike(dev) {
+    const server = await dev.gatt.connect(), svc = await server.getPrimaryService(FTMS), ch = await svc.getCharacteristic(IBD);
+    ch.addEventListener('characteristicvaluechanged', e => onIBD(e.target.value));
+    await ch.startNotifications();
+    bike.connected = true; bike.msg = '';
+    try { const v = await (await svc.getCharacteristic(RES_RANGE)).readValue(); bike.range = [v.getInt16(0, true) / 10, v.getInt16(2, true) / 10, v.getUint16(4, true) / 10]; } catch (e) {}
+  }
+  async function pickDevice(filters, services) {
+    try { return await BT.requestDevice({filters, optionalServices: services}); }
+    catch (e) { if (e && e.name === 'TypeError') return BT.requestDevice({acceptAllDevices: true, optionalServices: services}); throw e; }
+  }
+  async function connectBike() {
+    if (!hasBT || bike.busy) return;
+    bike.busy = true; bike.msg = 'Tražim bicikl…'; renderConn();
+    try {
+      const dev = await pickDevice([{services: [FTMS]}, {namePrefix: 'YS_'}], [FTMS, HRS]);
+      bike.dev = dev; bike.name = dev.name || 'Bicikl'; bike.manual = false; bike.d = {};
+      if (!dev._mtBound) { dev.addEventListener('gattserverdisconnected', onBikeLost); dev._mtBound = true; }
+      bike.msg = 'Spajam…'; renderConn();
+      await linkBike(dev);
+    } catch (e) {
+      bike.connected = false;
+      bike.msg = e && e.name === 'NotFoundError' ? '' : 'Spajanje nije uspjelo (' + (e && e.message || e) + '). Zatvori Yesoul aplikaciju i pokušaj opet.';
+    }
+    bike.busy = false; renderConn();
+  }
+  function onBikeLost() {
+    bike.connected = false;
+    if (bike.manual) { renderConn(); return; }
+    bike.msg = 'Veza je prekinuta. Spajam ponovno…'; renderConn();
+    let n = 0;
+    const again = async () => {
+      if (bike.connected || bike.manual || !bike.dev) return;
+      n++;
+      try { await linkBike(bike.dev); } catch (e) { if (n < 8) { setTimeout(again, 2500); return; } bike.msg = 'Veza je prekinuta. Dodirni Spoji.'; }
+      renderConn();
+    };
+    setTimeout(again, 1500);
+  }
+  function disconnectBike() { bike.manual = true; bike.msg = ''; try { bike.dev && bike.dev.gatt.disconnect(); } catch (e) {} bike.connected = false; renderConn(); }
+  async function connectHr() {
+    if (!hasBT || hrm.busy) return;
+    hrm.busy = true; hrm.msg = 'Tražim senzor…'; renderConn();
+    try {
+      const dev = await pickDevice([{services: [HRS]}], [HRS]);
+      hrm.dev = dev; hrm.name = dev.name || 'Senzor pulsa'; hrm.manual = false;
+      if (!dev._mtBound) { dev.addEventListener('gattserverdisconnected', () => { hrm.connected = false; renderConn(); }); dev._mtBound = true; }
+      const server = await dev.gatt.connect(), ch = await (await server.getPrimaryService(HRS)).getCharacteristic(HRM);
+      ch.addEventListener('characteristicvaluechanged', e => { const v = Core.parseHR(e.target.value); if (v) { hrm.hr = v; hrm.last = Date.now(); } });
+      await ch.startNotifications();
+      hrm.connected = true; hrm.msg = '';
+    } catch (e) {
+      hrm.connected = false;
+      hrm.msg = e && e.name === 'NotFoundError' ? '' : 'Senzor se nije spojio (' + (e && e.message || e) + '). Na satu ili narukvici uključi slanje pulsa.';
+    }
+    hrm.busy = false; renderConn();
+  }
+  function disconnectHr() { hrm.manual = true; try { hrm.dev && hrm.dev.gatt.disconnect(); } catch (e) {} hrm.connected = false; hrm.msg = ''; renderConn(); }
+
+  // ---------- demo: a simulated rider who turns the knob a moment late and holds the target with some noise
+  const sim = {res: 20, cad: 60, p: 0, hr: 92};
+  const kOf = r => .25 + .012 * r + .00045 * r * r;
+  function simStep(s, t) {
+    const c0 = t.max ? 118 : (s.cad[0] + s.cad[1]) / 2, f = profile.ftp;
+    let want = t.max ? f * 1.7 : t.w;
+    if (ride.wo.type === 'ramp') { const cap = f * 1.36; want = Math.min(want, cap - Math.max(0, t.w - cap) * 1.5); }
+    const q = Math.max(.3, want / c0), need = (-.012 + Math.sqrt(.012 * .012 + 4 * .00045 * (q - .25))) / (2 * .00045);
+    if (ride.segT > 2 || t.max) sim.res = Math.round(clamp(sim.res + clamp(need - sim.res, -4, 4), 1, 100));
+    sim.cad = clamp(sim.cad + (c0 - sim.cad) * .35 + (Math.random() - .5) * 3, 40, 135);
+    sim.p = Math.max(0, Math.round(kOf(sim.res) * sim.cad * (1 + (Math.random() - .5) * .05)));
+    sim.hr += (95 + 88 * clamp(sim.p / (f * 1.15), 0, 1.1) - sim.hr) * .03;
+  }
+  function liveData() {
+    if (settings.demo) return ride ? {p: sim.p, cad: Math.round(sim.cad), res: sim.res, hr: Math.round(sim.hr)} : {p: null, cad: null, res: null, hr: null};
+    const now = Date.now(), b = bike.connected && now - bike.last < 4000 ? bike.d : {};
+    const hr = hrm.connected && now - hrm.last < 6000 ? hrm.hr : (b.hr || null);
+    return {p: b.p != null ? Math.round(b.p) : null, cad: b.cad != null ? Math.round(b.cad) : null, res: b.res != null ? Math.round(b.res) : null, hr};
+  }
+
+  // ---------- sound, voice, screen
+  let ac = null, voice = null, wake = null;
+  function audioInit() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} pickVoice(); }
+  function beep(freq, ms) {
+    if (!settings.sound || !ac) return;
+    try { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = freq; g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + ms / 1000); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + .02); } catch (e) {}
+  }
+  function pickVoice() { try { voice = (window.speechSynthesis.getVoices() || []).find(v => /^hr/i.test(v.lang)) || null; } catch (e) { voice = null; } }
+  try { window.speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+  function say(t) {
+    if (!settings.voice || !voice || (settings.demo && settings.fast)) return;
+    try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = voice.lang; u.rate = 1.05; window.speechSynthesis.speak(u); } catch (e) {}
+  }
+  async function wakeOn() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  function wakeOff() { try { wake && wake.release(); } catch (e) {} wake = null; }
+  document.addEventListener('visibilitychange', () => { if (ride && !ride.done && document.visibilityState === 'visible') wakeOn(); });
+
+  // ---------- shared drawing
+  let gid = 0;
+  // A workout drawn as its own picture: one bar per segment, height by target power, work in the workout's colour.
+  function profSvg(wo, cls) {
+    const f = profile.ftp, col = COLOR[wo.type], id = 'pg' + (++gid);
+    const ws = wo.segs.map(s => { const t = Core.target(s, f); return t.max ? f * 1.5 : t.w; }), mx = Math.max.apply(null, ws.concat(1));
+    let x = 0, soft = '', work = '', caps = '';
+    wo.segs.forEach((s, i) => {
+      const w = s.dur / wo.total * 300, h = 110 * clamp((ws[i] - .3 * mx) / (.7 * mx), .1, 1) * .93, y = (110 - h).toFixed(1);
+      const x1 = x.toFixed(1), x2 = (x + Math.max(.8, w - (w > 3 ? 1 : 0))).toFixed(1), d = 'M' + x1 + ' ' + y + ' H' + x2 + ' V110 H' + x1 + ' Z ';
+      if (s.kind === 'work') { work += d; caps += 'M' + x1 + ' ' + y + ' H' + x2 + ' '; } else soft += d;
+      x += w;
+    });
+    return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Profil treninga: viši stupac znači veću snagu"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".8"/><stop offset="1" stop-color="' + col + '" stop-opacity=".05"/></linearGradient></defs>' +
+      '<path d="' + soft + '" fill="#fff" fill-opacity=".12"/><path d="' + work + '" fill="url(#' + id + ')"/><path d="' + caps + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  const mondayOf = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
+  const rides = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'vožnja' : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'vožnje' : 'vožnji');
+
+  // ---------- Danas
+  function planToday() {
+    const rec = Core.recommend(profile, sel.legs, Date.now()), type = sel.pick || rec.type;
+    const wo = Core.build(type, profile.levels[type] || 1, sel.minutes);
+    const why = sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
+    return {wo, why, rec};
+  }
+  function renderToday() {
+    const {wo, why, rec} = planToday(), mine = sel.pick && sel.pick !== rec.type;
+    el.hTitle.textContent = 'Spreman za ' + ACC[wo.type] + '?';
+    el.today.innerHTML =
+      '<div class="hero-top"><span class="chip">' + (mine ? 'Tvoj izbor' : 'Preporuka') + '</span><span class="lvl">' + (wo.level ? 'Razina ' + wo.level + '/10' : wo.type === 'ramp' ? 'FTP test' : 'Bez razine') + '</span></div>' +
+      '<div><h2 class="wname">' + esc(wo.name) + '</h2><p class="struct sec">' + esc(Core.describe(wo, profile.ftp)) + '</p></div>' +
+      profSvg(wo, 'prof') +
+      '<p class="why sec">' + esc(why) + (wo.scale < .8 ? ' Skraćeno zbog vremena.' : '') + '</p>' +
+      '<div class="pills"><button class="pillbtn" type="button" data-act="time">' + (wo.type === 'ramp' ? 'do ' + wo.minutes : wo.type === 'rec' ? wo.minutes : sel.minutes) + ' min' + I.chev + '</button>' +
+      '<button class="pillbtn" type="button" data-act="legs-sheet">Noge: ' + LEGS[sel.legs] + I.chev + '</button></div>' +
+      '<button class="cta" type="button" data-act="start">' + I.play + '<span>Kreni</span></button>';
+    const wk = mondayOf(new Date()).getTime(), n = profile.history.filter(x => x.ts >= wk).length;
+    el.tiles.innerHTML = '<div class="glass tile2"><span class="lab">FTP</span><span class="num">' + profile.ftp + ' W</span></div><div class="glass tile2"><span class="lab">Ovaj tjedan</span><span class="num">' + rides(n) + '</span></div>';
+  }
+
+  // ---------- connection: a pill in the header, the details in a sheet
+  function renderConn() {
+    const st = settings.demo ? ['on', 'Demo'] : bike.connected ? [Date.now() - bike.last < 4000 ? 'on' : 'wait', 'Spojen'] : bike.busy ? ['wait', 'Spajam…'] : ['', hasBT ? 'Spoji bicikl' : 'Bez bicikla'];
+    el.connDot.className = 'dot ' + st[0]; el.connTxt.textContent = st[1];
+    if (sheetMode === 'conn' && !el.scrim.hidden) el.sheet.innerHTML = connHtml();
+    liveMini();
+  }
+  function connHtml() {
+    let h = '<h2>Bicikl i senzori</h2>';
+    if (settings.demo) {
+      h += '<div class="srow"><div class="grow"><div class="name"><span class="dot on"></span>Simulirani bicikl</div><p class="note">Demo podaci: brojke računa aplikacija, ne dolaze s tvog bicikla. Demo ima vlastitu povijest i razine.</p></div></div>' +
+        '<button class="btn" type="button" data-act="demo-off">Isključi demo</button>';
+    } else if (!hasBT) {
+      h += '<div class="srow"><div class="grow"><div class="name"><span class="dot"></span>Bluetooth ovdje nije dostupan</div><p class="note">Ovaj prikaz nema pristup Bluetoothu. Podaci uživo rade u pregledniku s Web Bluetoothom, na iPhoneu u Bluefyju. Bez toga trening radi kao vođeni timer: cilj čitaš ovdje, a brojke na ekranu bicikla.</p></div></div>' +
+        '<button class="btn" type="button" data-act="demo-on">Isprobaj u demo načinu</button>';
+    } else {
+      const st = bike.connected ? (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'wait' : '';
+      h += '<div class="srow"><div class="grow"><div class="lab">Bicikl</div><div class="name"><span class="dot ' + st + '"></span>' + esc(bike.connected ? bike.name : 'Nije spojen') + '</div><div class="live" id="liveMini"></div>' + (bike.msg ? '<p class="note">' + esc(bike.msg) + '</p>' : '') + '</div>' +
+        '<button class="btn" type="button" data-act="' + (bike.connected ? 'bike-off' : 'bike-on') + '"' + (bike.busy ? ' disabled' : '') + '>' + (bike.connected ? 'Odspoji' : 'Spoji') + '</button></div>' +
+        '<div class="srow"><div class="grow"><div class="lab">Puls</div><div class="name"><span class="dot ' + (hrm.connected ? 'on' : '') + '"></span>' + esc(hrm.connected ? hrm.name : 'Senzor nije spojen') + '</div>' + (hrm.msg ? '<p class="note">' + esc(hrm.msg) + '</p>' : '') + '</div>' +
+        '<button class="btn" type="button" data-act="' + (hrm.connected ? 'hr-off' : 'hr-on') + '"' + (hrm.busy ? ' disabled' : '') + '>' + (hrm.connected ? 'Odspoji' : 'Spoji') + '</button></div>' +
+        '<button class="link" type="button" data-act="demo-on">Isprobaj bez bicikla (demo)</button>';
+    }
+    return h + '<button class="btn" type="button" data-act="sheet-x">Zatvori</button>';
+  }
+  function liveMini() {
+    const m = $('liveMini'); if (!m) return;
+    if (!bike.connected) { m.textContent = ''; return; }
+    const d = liveData(), fresh = Date.now() - bike.last < 4000;
+    m.textContent = fresh ? (d.p != null ? d.p : '–') + ' W · ' + (d.cad != null ? d.cad : '–') + ' okr/min · otpor ' + (d.res != null ? d.res : '–') + (d.hr ? ' · puls ' + d.hr : '') : 'Spojen. Čekam podatke: okreni pedale.';
+  }
+
+  // ---------- Treninzi
+  function renderLib() {
+    const rec = Core.recommend(profile, sel.legs, Date.now()).type, cur = sel.pick || rec;
+    el.lib.innerHTML = ['tempo', 'vo2', 'sprint', 'z2', 'rec', 'ramp'].map(t => {
+      const wo = Core.build(t, profile.levels[t] || 1, sel.minutes);
+      return '<button class="glass wcard' + (t === cur ? ' cur' : '') + '" type="button" data-act="pick-type" data-v="' + t + '"><span class="wcard-top"><b>' + TYPES[t].name + '</b>' + (wo.level ? '<span class="lv">' + wo.level + '/10</span>' : '') + '</span>' +
+        profSvg(wo, '') + '<span class="wcard-bot"><span>' + SHORT[t] + '</span>' + (t === rec ? '<span class="tag">DANAS</span>' : t === cur ? '<span class="tag">ODABRAN</span>' : '') + '</span></button>';
+    }).join('');
+  }
+
+  // ---------- Napredak
+  function renderProg() {
+    // FTP and how it moved
+    const ser = [];
+    profile.history.slice().reverse().forEach(x => { const r = x.result; if (r && r.ftpTo && r.ftpTo !== r.ftpFrom) { if (!ser.length) ser.push(r.ftpFrom); ser.push(r.ftpTo); } });
+    const s6 = ser.slice(-6), d = s6.length >= 2 ? s6[s6.length - 1] - s6[s6.length - 2] : 0;
+    const tested = profile.ftpTestedAt ? 'Ramp test, ' + new Date(profile.ftpTestedAt).toLocaleDateString('hr-HR', {day: 'numeric', month: 'numeric'}) : 'Procjena. Izmjeri ga ramp testom.';
+    let spark = '';
+    if (s6.length >= 2) {
+      const lo = Math.min.apply(null, s6), hi = Math.max.apply(null, s6), X = i => 6 + i * 106 / (s6.length - 1), Y = v => 62 - (hi === lo ? .5 : (v - lo) / (hi - lo)) * 48;
+      const line = s6.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+      spark = '<svg role="img" aria-label="FTP kroz promjene: ' + s6.join(', ') + ' W" viewBox="0 0 120 80" width="120" height="80" style="display:block;overflow:visible"><defs><linearGradient id="fs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8F53C" stop-opacity=".4"/><stop offset="1" stop-color="#C8F53C" stop-opacity="0"/></linearGradient></defs>' +
+        '<path d="' + line + ' V80 H6 Z" fill="url(#fs)"/><path d="' + line + '" fill="none" stroke="#C8F53C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        s6.map((v, i) => i === s6.length - 1 ? '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="6" fill="#fff" stroke="#C8F53C" stroke-width="3"/>' : '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="#C8F53C"/>').join('') + '</svg>';
+    }
+    el.pFtp.innerHTML = '<div class="ftp-l"><span class="lab">FTP</span><div><span class="num">' + profile.ftp + '</span><span class="unit">W</span></div>' +
+      (d ? '<span class="delta" style="color:' + (d > 0 ? 'var(--lime)' : 'var(--blue)') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + ' W od zadnje promjene</span>' : '') +
+      '<span class="h-s">' + tested + '</span></div>' + spark;
+    // levels
+    el.pLv.innerHTML = '<span class="lab">Razine</span>' + ['z2', 'tempo', 'vo2', 'sprint'].map(t => { const L = profile.levels[t] || 1; return '<div class="lvrow"><span>' + TYPES[t].name + '</span><span class="bar" role="img" aria-label="Razina ' + L + ' od 10" style="--c:' + COLOR[t] + '"><i style="width:' + L * 10 + '%"></i></span><b>' + L + '/10</b></div>'; }).join('');
+    // this week, in load units (effort × minutes)
+    const mon = mondayOf(new Date()).getTime(), day = 864e5, today = Math.floor((Date.now() - mon) / day), load = [0, 0, 0, 0, 0, 0, 0], top = [null, null, null, null, null, null, null], best = [0, 0, 0, 0, 0, 0, 0];
+    profile.history.forEach(x => { const i = Math.floor((x.ts - mon) / day); if (i < 0 || i > 6) return; const l = (x.rpe || 0) * x.minutes; load[i] += l; if (l >= best[i]) { best[i] = l; top[i] = x.type; } });
+    const mx = Math.max.apply(null, load.concat(1)), sum = load.reduce((a, b) => a + b, 0);
+    let defs = '', bars = '';
+    load.forEach((l, i) => {
+      const x = i * 44 + 9;
+      if (l > 0) { const h = Math.max(8, l / mx * 94), c = COLOR[top[i]] || '#fff'; defs += '<linearGradient id="wk' + i + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset="1" stop-color="' + c + '" stop-opacity=".15"/></linearGradient>'; bars += '<rect x="' + x + '" y="' + (100 - h).toFixed(1) + '" width="26" height="' + h.toFixed(1) + '" rx="5" fill="url(#wk' + i + ')"/>'; }
+      else if (i === today) bars += '<rect x="' + x + '" y="34" width="26" height="66" rx="5" fill="none" stroke="#C8F53C" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>';
+      else bars += '<rect x="' + x + '" y="96" width="26" height="4" rx="2" fill="#fff" fill-opacity=".14"/>';
+    });
+    el.pWeek.innerHTML = '<div class="row2"><span class="lab">Ovaj tjedan</span><span class="num">' + sum + ' j.n.</span></div>' +
+      '<svg role="img" aria-label="Opterećenje po danima ovog tjedna, ukupno ' + sum + ' jedinica napora" viewBox="0 0 308 100" preserveAspectRatio="none"><defs>' + defs + '</defs>' + bars + '</svg>' +
+      '<div class="days">' + ['P', 'U', 'S', 'Č', 'P', 'S', 'N'].map((x, i) => '<span' + (i === today ? ' class="now"' : '') + '>' + x + '</span>').join('') + '</div>' +
+      '<p class="note">Opterećenje je napor × minute. Crtkano je današnji dan dok ne odvoziš.</p>';
+    // last rides
+    const hs = profile.history.slice(0, 8);
+    let h = '<span class="lab">Zadnje vožnje</span>';
+    if (!hs.length) h += '<p class="note">Još nema vožnji. Nakon svake vožnje ovdje vidiš koliko si bio u zoni i kako se razina pomaknula.</p>';
+    else h += '<ul>' + hs.map(x => {
+      const when = new Date(x.ts).toLocaleDateString('hr-HR', {weekday: 'short', day: 'numeric', month: 'numeric'}), r = x.result || {};
+      const move = r.levelTo != null && r.levelFrom != null && r.levelTo !== r.levelFrom ? '<span class="badge ' + (r.levelTo > r.levelFrom ? 'up' : 'down') + '">' + (r.levelTo > r.levelFrom ? '↑' : '↓') + ' ' + r.levelTo + '</span>' : r.outcome === 'test' ? '<span class="badge up">FTP ' + r.ftpTo + '</span>' : '';
+      return '<li><div><div class="h-t"><span class="dot" style="background:' + (COLOR[x.type] || '#fff') + ';margin-right:8px"></span>' + esc(TYPES[x.type] ? TYPES[x.type].name : x.type) + (x.level ? ' · razina ' + x.level : '') + '</div><div class="h-s">' + when + ' · ' + x.minutes + ' min</div></div>' +
+        '<div class="h-n">' + (x.avgP != null ? '<span>' + x.avgP + ' W</span>' : '') + (x.compliance != null ? '<span class="badge">' + Math.round(x.compliance * 100) + ' % u zoni</span>' : '') + '<span>napor ' + x.rpe + '</span>' + move + '</div></li>';
+    }).join('') + '</ul>';
+    el.hist.innerHTML = h;
+  }
+
+  function show(v) {
+    view = v; app.dataset.view = v;
+    Object.keys(views).forEach(k => { views[k].hidden = k !== v; });
+    const full = v === 'ride' || v === 'sum';
+    el.top.hidden = full; el.tabs.hidden = full;
+    if (v !== 'ride') app.dataset.state = 'none';
+    if (full) return;
+    const date = new Date().toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long'});
+    el.topL.innerHTML = v === 'home' ? '<span class="date">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</span>' : '<h1>' + {lib: 'Treninzi', prog: 'Napredak', set: 'Postavke'}[v] + '</h1>';
+    Array.prototype.forEach.call(el.tabs.children, b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    views[v].scrollTop = 0;
+  }
+  function go(v) {
+    if (v === 'home') renderToday(); else if (v === 'lib') renderLib(); else if (v === 'prog') renderProg(); else if (v === 'set') renderSet();
+    show(v); renderConn();
+  }
+
+  // ---------- the ride
+  let ride = null, timer = null;
+  function start() {
+    const wo = planToday().wo; audioInit();
+    const a = {n: 0, sp: 0, maxP: 0, nc: 0, sc: 0, nh: 0, sh: 0, workPlanned: 0, workDone: 0, workSamp: 0, workIn: 0, best60: 0, win: [], winSum: 0, trace: [], acc: [0, 0], rampLastW: 0, rampPartial: 0, failRun: 0};
+    const before = [], after = []; let c = 0;
+    wo.segs.forEach(s => { before.push(c); c += s.dur; if (s.kind === 'work') a.workPlanned += s.dur; });
+    wo.segs.forEach((s, i) => { after.push(wo.total - before[i] - s.dur); });
+    ride = {wo, i: 0, segT: 0, T: 0, frac: 0, paused: false, done: false, last: performance.now(), agg: a, t: null, sc: [0, 1], z: [0, 1], sug: null, nextTxt: '', cueKey: '', recent: [], beepK: null, before, after, entry: null, rpe: 5};
+    sim.res = 20; sim.cad = 60; sim.p = 0; sim.hr = 92;
+    el.rPause.innerHTML = I.pause; el.rPause.setAttribute('aria-label', 'Pauza');
+    el.rSkip.hidden = wo.type === 'ramp';
+    el.rTotL.textContent = wo.type === 'ramp' ? 'proteklo' : 'još';
+    show('ride'); segEnter(true); paint(); wakeOn();
+    clearInterval(timer); timer = setInterval(tick, 200);
+  }
+  function segEnter(first) {
+    const wo = ride.wo, s = wo.segs[ride.i], t = ride.t = Core.target(s, profile.ftp);
+    ride.recent = []; ride.beepK = null; ride.cueKey = '';
+    el.rSeg.textContent = wo.type === 'sprint' && s.kind === 'work' ? s.label : wo.name + ' · ' + lower(s.label);
+    el.rTarget.textContent = t.max ? 'W · cilj: najviše što možeš' : 'W · cilj ' + t.w;
+    const base = t.max ? t.lo : t.w; ride.sc = [base * .5, base * 1.5];
+    const fr = w => clamp((w - ride.sc[0]) / (ride.sc[1] - ride.sc[0]), 0, 1);
+    ride.z = [fr(t.lo), t.max ? 1 : fr(t.hi)];
+    const za = ride.z[0] * GL, zl = Math.max(1, (ride.z[1] - ride.z[0]) * GL - 22);
+    [el.rZone, el.rZoneG].forEach(p => { p.setAttribute('stroke-dasharray', zl.toFixed(1) + ' 1000'); p.setAttribute('stroke-dashoffset', (-(za + 11)).toFixed(1)); });
+    el.rLo.textContent = Math.round(ride.sc[0]); el.rHi.textContent = Math.round(ride.sc[1]);
+    el.rCadT.textContent = t.max ? 'cilj 110+' : 'cilj ' + s.cad[0] + '–' + s.cad[1];
+    const sug = ride.sug = t.max ? null : Core.suggestRes(profile.resMap, t.w, (s.cad[0] + s.cad[1]) / 2);
+    const n = wo.segs[ride.i + 1], ramp = wo.type === 'ramp' && s.kind === 'work';
+    ride.nextTxt = ramp ? (n && n.kind === 'work' ? 'do sljedeće stepenice · zatim ' + n.w + ' W' : 'do kraja · zatim hlađenje')
+      : n ? 'do kraja · zatim ' + lower(n.label.split(' · ')[0]) + ', ' + fmtDur(n.dur) : 'do kraja treninga';
+    el.rEnd.classList.toggle('wide', ramp);
+    if (ramp) { el.rEnd.textContent = 'Ne mogu više'; el.rEnd.setAttribute('aria-label', 'Ne mogu više, završi test'); }
+    else { el.rEnd.innerHTML = I.stop; el.rEnd.setAttribute('aria-label', 'Završi trening'); }
+    if (!first) beep(s.kind === 'work' ? 1320 : 660, 350);
+    const spoken = first ? 'Krećemo. Zagrijavanje.' : s.kind === 'work' ? s.label.split(' · ')[0] + '. ' + (t.max ? 'Punom snagom.' : t.w + ' vata.') + (sug ? ' Otpor oko ' + sug + '.' : '') : s.kind === 'cool' ? 'Hlađenje.' : s.kind === 'fill' ? 'Baza do kraja.' : s.kind === 'warm' ? '' : 'Odmor.';
+    if (spoken) say(spoken);
+  }
+  function tick() {
+    if (!ride || ride.done) return;
+    const now = performance.now(), dt = (now - ride.last) / 1000; ride.last = now;
+    if (!ride.paused) advance(Math.min(dt, 3600) * (settings.demo && settings.fast ? 8 : 1), dt > 3 && !settings.demo);
+    if (ride && !ride.done) paint();
+  }
+  // Moves the clock by dt seconds: one sample per second of riding, segment changes on the way.
+  function advance(dt, stale) {
+    let guard = 0;
+    while (dt > 1e-6 && ride && !ride.done && guard++ < 50000) {
+      const s = ride.wo.segs[ride.i], step = Math.min(dt, s.dur - ride.segT, 1 - ride.frac);
+      ride.segT += step; ride.T += step; ride.frac += step; dt -= step;
+      if (ride.frac >= 1 - 1e-9) { ride.frac = 0; sample(s, stale); }
+      if (ride && !ride.done && ride.wo.segs[ride.i] === s && ride.segT >= s.dur - 1e-9) nextSeg();
+    }
+  }
+  function sample(s, stale) {
+    const a = ride.agg, t = ride.t;
+    if (settings.demo) simStep(s, t);
+    const d = stale ? {p: null, cad: null, res: null, hr: null} : liveData();
+    if (s.kind === 'work') a.workDone++;
+    if (d.p != null) {
+      a.n++; a.sp += d.p; if (d.p > a.maxP) a.maxP = d.p;
+      a.win.push(d.p); a.winSum += d.p; if (a.win.length > 60) a.winSum -= a.win.shift();
+      if (a.win.length === 60 && a.winSum / 60 > a.best60) a.best60 = a.winSum / 60;
+      if (s.kind === 'work' && ride.segT > (s.max ? 3 : 10)) { a.workSamp++; if (Core.inBand(t, d.p, ride.wo.type)) a.workIn++; }
+      a.acc[0] += d.p; a.acc[1]++;
+    } else { a.win = []; a.winSum = 0; }
+    if (d.cad) { a.nc++; a.sc += d.cad; }
+    if (d.hr) { a.nh++; a.sh += d.hr; }
+    Core.learn(profile.resMap, d);
+    ride.recent.push(d.p); if (ride.recent.length > 3) ride.recent.shift();
+    if (Math.round(ride.T) % 5 === 0) { a.trace.push([Math.round(ride.T), a.acc[1] ? Math.round(a.acc[0] / a.acc[1]) : null, t.max ? t.lo : t.w]); a.acc = [0, 0]; }
+    if (ride.wo.type === 'ramp' && s.kind === 'work' && d.p != null) {
+      a.failRun = d.p < t.w * .85 ? a.failRun + 1 : 0;
+      if (a.failRun >= 12 && ride.i >= 4) rampStop();
+    }
+  }
+  function nextSeg() {
+    const s = ride.wo.segs[ride.i];
+    if (ride.wo.type === 'ramp' && s.kind === 'work') ride.agg.rampLastW = s.w;
+    if (ride.i >= ride.wo.segs.length - 1) { finish(); return; }
+    ride.i++; ride.segT = 0; segEnter(false);
+  }
+  function rampStop() {
+    const last = ride.wo.segs.length - 1; if (ride.i >= last) return;
+    ride.agg.rampPartial = ride.segT / 60; ride.i = last; ride.segT = 0; segEnter(false);
+  }
+  function paint() {
+    const s = ride.wo.segs[ride.i], t = ride.t, d = liveData(), left = s.dur - ride.segT;
+    el.rClock.textContent = mmss(left);
+    el.rClock.classList.toggle('soon', left <= 3 && s.dur >= 10);
+    el.rNext.textContent = ride.paused ? 'pauzirano' : ride.nextTxt;
+    el.rTotal.textContent = ride.wo.type === 'ramp' ? mmss(ride.T) : mmss(ride.after[ride.i] + left);
+    const has = d.p != null, f = has ? clamp((d.p - ride.sc[0]) / (ride.sc[1] - ride.sc[0]), 0, 1) : 0;
+    el.rPow.textContent = has ? d.p : '–';
+    el.rKnobG.style.display = has ? '' : 'none';
+    if (has) el.rKnobG.style.transform = 'rotate(' + (f * 270).toFixed(1) + 'deg)';
+    el.rCad.textContent = d.cad != null ? d.cad : '–';
+    el.rCad.classList.toggle('off', d.cad != null && !t.max && (d.cad < s.cad[0] - 2 || d.cad > s.cad[1] + 2));
+    el.rRes.textContent = d.res != null ? d.res : '–';
+    el.rHr.textContent = d.hr ? d.hr : '–';
+    const ps = ride.recent.filter(x => x != null), sm = ps.length ? ps.reduce((x, y) => x + y, 0) / ps.length : d.p;
+    const c = ride.paused ? {state: 'none', text: 'Pauza'} : Core.cue(s, t, sm, d.cad);
+    app.dataset.state = c.state;
+    const key = c.state + c.text;
+    if (key !== ride.cueKey) { ride.cueKey = key; el.rCue.innerHTML = (c.state === 'ok' ? I.check : c.state === 'low' ? I.up : c.state === 'high' ? I.down : '') + '<span>' + esc(c.text) + '</span>'; }
+    // the stretch still missing between the knob and the zone
+    let g0 = 0, g1 = 0;
+    if (has && c.state === 'low') { g0 = f * GL + 17; g1 = ride.z[0] * GL - 5; }
+    else if (has && c.state === 'high') { g0 = ride.z[1] * GL + 5; g1 = f * GL - 17; }
+    if (g1 - g0 > 6) { el.rGap.style.display = ''; el.rGap.setAttribute('stroke-dasharray', (g1 - g0).toFixed(1) + ' 1000'); el.rGap.setAttribute('stroke-dashoffset', (-g0).toFixed(1)); }
+    else el.rGap.style.display = 'none';
+    const turn = ride.sug && (c.state === 'low' || c.state === 'high') && /otpor/.test(c.text);
+    el.rResTile.classList.toggle('hint', !!turn);
+    el.rResT.textContent = turn ? 'okreni na ' + ride.sug : ride.sug ? 'oko ' + ride.sug : 'kotačić 1–100';
+    const k = Math.ceil(left - 1e-6);
+    if (k !== ride.beepK) { ride.beepK = k; if (k >= 1 && k <= 3 && s.dur >= 10 && !ride.paused) beep(880, 90); }
+  }
+  function finish() {
+    ride.done = true; clearInterval(timer); wakeOff();
+    if (ride.T < 120) { ride = null; go('home'); toast('Vožnja kraća od 2 min nije spremljena.'); return; }
+    beep(1320, 600); say('Trening gotov.');
+    const a = ride.agg, wo = ride.wo, dur = Math.round(ride.T);
+    ride.entry = {
+      id: Date.now().toString(36), ts: Date.now(), type: wo.type, level: wo.level, minutes: Math.max(1, Math.round(dur / 60)), dur,
+      avgP: a.n ? Math.round(a.sp / a.n) : null, maxP: a.n ? a.maxP : null, avgCad: a.nc ? Math.round(a.sc / a.nc) : null, avgHr: a.nh ? Math.round(a.sh / a.nh) : null,
+      kj: a.n ? Math.round(a.sp / 1000) : null, compliance: a.workSamp >= 20 ? a.workIn / a.workSamp : null,
+      completion: wo.type === 'ramp' ? 1 : a.workPlanned ? clamp(a.workDone / a.workPlanned, 0, 1) : 1,
+      hasPower: a.n > dur * .5, scale: wo.scale, src: settings.demo ? 'demo' : a.n ? 'live' : 'none',
+    };
+    if (wo.type === 'ramp') ride.entry.ftpNew = Core.rampFtp(a.best60, a.rampLastW, a.rampPartial);
+    show('sum'); renderSum();
+  }
+
+  // ---------- after the ride: the effort rating shows at once what it does to the next workout
+  const RPE = ['mirovanje', 'vrlo lagano', 'lagano', 'umjereno', 'umjereno', 'osjeti se', 'teže', 'teško', 'vrlo teško', 'skoro maksimum', 'maksimum'];
+  function sumChart(trace) {
+    const pts = trace.filter(x => x[1] != null); if (pts.length < 6) return '';
+    const tMax = trace[trace.length - 1][0] || 1, top = Math.max.apply(null, trace.map(x => Math.max(x[1] || 0, x[2] || 0))) * 1.12 || 1;
+    const X = t => (t / tMax * 318).toFixed(1), Y = w => (88 - w / top * 84).toFixed(1);
+    let goal = '', prev = null;
+    trace.forEach((x, i) => { goal += (i ? ' L' : 'M') + X(x[0]) + ' ' + Y(prev == null ? x[2] : prev) + ' L' + X(x[0]) + ' ' + Y(x[2]); prev = x[2]; });
+    const line = pts.map((x, i) => (i ? 'L' : 'M') + X(x[0]) + ' ' + Y(x[1])).join(' ');
+    return '<svg role="img" aria-label="Snaga kroz vožnju prema cilju" viewBox="0 0 318 90" preserveAspectRatio="none"><defs><linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8F53C" stop-opacity=".45"/><stop offset="1" stop-color="#C8F53C" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + line + ' L' + X(pts[pts.length - 1][0]) + ' 90 L' + X(pts[0][0]) + ' 90 Z" fill="url(#sc)"/>' +
+      '<path d="' + goal + '" fill="none" stroke="#F4F6FF" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + line + '" fill="none" stroke="#C8F53C" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function renderSum() {
+    const e = ride.entry, wo = ride.wo, r = Core.adapt(profile, Object.assign({}, e, {rpe: ride.rpe}));
+    const cls = r.outcome === 'down' ? 'down' : r.outcome === 'up' || r.outcome === 'test' ? '' : 'stay';
+    let chip, head, side = '', pips = '';
+    if (wo.type === 'ramp') { chip = 'FTP test'; head = r.ftpTo + ' W'; side = r.outcome === 'test' ? 'bio je ' + r.ftpFrom : ''; }
+    else if (r.levelTo == null) { chip = 'Oporavak'; head = 'Odrađeno'; }
+    else {
+      chip = r.levelTo > r.levelFrom ? 'Sljedeći put teže' : r.levelTo < r.levelFrom ? (r.outcome === 'down' ? 'Sljedeći put lakše' : 'FTP raste') : 'Ista razina';
+      head = 'Razina ' + r.levelTo; side = r.levelTo !== r.levelFrom ? 'bila je ' + r.levelFrom : '';
+      for (let i = 1; i <= 10; i++) pips += '<i class="' + (i <= r.levelTo ? 'on' : '') + (i === r.levelTo && r.levelTo > r.levelFrom ? ' new' : '') + '"></i>';
+    }
+    const ring = e.compliance != null ? [e.compliance, Math.round(e.compliance * 100), '% u zoni'] : [e.completion, Math.round(e.completion * 100), '% odrađeno'];
+    const C = 2 * Math.PI * 34, chart = sumChart(ride.agg.trace);
+    const st = (v, l) => '<div><span class="num">' + (v != null ? v : '–') + '</span><small>' + l + '</small></div>';
+    views.sum.innerHTML =
+      '<div class="s-top"><div><div class="sec">Vožnja gotova' + (settings.demo ? ' · demo podaci' : '') + '</div><h1>' + esc(wo.name) + ', ' + e.minutes + ' min</h1></div>' +
+      '<button class="round" type="button" data-act="discard" aria-label="Odbaci vožnju">' + I.x + '</button></div>' +
+      '<section class="glass res ' + cls + '"><span class="chip">' + chip + '</span><div class="res-h"><h2>' + head + '</h2>' + (side ? '<span>' + side + '</span>' : '') + '</div>' +
+      (pips ? '<div class="pips" role="img" aria-label="Razina ' + r.levelTo + ' od 10">' + pips + '</div>' : '') + '<p>' + esc(r.text) + '</p></section>' +
+      '<section class="glass stats"><div class="ring"><svg role="img" aria-label="' + ring[1] + ' ' + ring[2] + '" viewBox="0 0 80 80" width="80" height="80" style="display:block;overflow:visible"><circle cx="40" cy="40" r="34" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="9"/>' +
+      '<circle cx="40" cy="40" r="34" fill="none" stroke="#C8F53C" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (clamp(ring[0], .001, 1) * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 40 40)"/></svg>' +
+      '<div class="ring-c"><span class="num">' + ring[1] + '</span><small>' + ring[2] + '</small></div></div>' +
+      '<div class="st3">' + st(e.avgP, 'prosj. W') + st(e.avgCad, 'okr/min') + st(e.avgHr, 'puls') + '</div></section>' +
+      '<section class="glass chartc"><div class="row2"><span class="lab">Snaga prema cilju</span>' + (chart ? '<span class="legend"><span><i></i>snaga</span><span><i class="d"></i>cilj</span></span>' : '') + '</div>' +
+      (chart ? chart + '<div class="axis"><span>0:00</span><span>' + mmss(e.dur) + '</span></div>' : '<p class="note">Bez podataka o snazi s bicikla. Razina se računa iz toga koliko si odradio i kako si ocijenio napor.</p>') + '</section>' +
+      '<div class="effort"><div><span class="lab">Koliko je bilo teško?</span><div class="stepper"><button class="round" type="button" data-act="rpe-dec" aria-label="Manji napor"' + (ride.rpe <= 0 ? ' disabled' : '') + '>' + I.minus + '</button>' +
+      '<div class="val" aria-live="polite"><span class="num">' + ride.rpe + '</span><small>' + RPE[ride.rpe] + '</small></div>' +
+      '<button class="round" type="button" data-act="rpe-inc" aria-label="Veći napor"' + (ride.rpe >= 10 ? ' disabled' : '') + '>' + I.plus + '</button></div></div>' +
+      '<div class="jn"><span class="num">' + ride.rpe * e.minutes + ' j.n.</span><small>napor × minute</small></div></div>' +
+      '<button class="cta" type="button" data-act="save">Spremi vožnju</button>';
+  }
+  function saveRide() {
+    const e = ride.entry; e.rpe = ride.rpe;
+    const r = Core.adapt(profile, e);
+    if (r.levelTo != null) profile.levels[e.type] = r.levelTo;
+    profile.easyStreak = r.easyStreak; profile.failStreak = r.failStreak; profile.ftp = r.ftpTo;
+    if (r.outcome === 'test') profile.ftpTestedAt = e.ts;
+    e.result = {outcome: r.outcome, levelFrom: r.levelFrom, levelTo: r.levelTo, ftpFrom: r.ftpFrom, ftpTo: r.ftpTo};
+    delete e.ftpNew;
+    profile.history.unshift(e); if (profile.history.length > 200) profile.history.length = 200;
+    sel.pick = null; ride = null;
+    const ok = saveProfile();
+    go('prog');
+    toast(ok ? 'Vožnja je spremljena.' : 'Spremanje u ovom pregledniku nije uspjelo. Podaci vrijede do zatvaranja stranice.');
+  }
+
+  // ---------- settings, sheets, toast
+  function renderSet() {
+    const chk = (id, on, title, sub) => '<label class="frow" for="' + id + '"><span><b>' + title + '</b><small>' + sub + '</small></span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+    views.set.innerHTML =
+      '<section class="glass pcard set">' +
+      '<label class="frow" for="set-ftp"><span><b>FTP, W</b><small>Snaga koju možeš držati oko sat vremena. Iz nje se računaju svi ciljevi. Ramp test ga izmjeri.</small></span><input type="number" id="set-ftp" inputmode="numeric" min="80" max="500" step="1" value="' + profile.ftp + '"></label>' +
+      chk('set-sound', settings.sound, 'Zvučni signali', 'Tri kratka tona prije promjene i jedan dugi na početku intervala. Ako je iPhone na nečujno, ne čuju se.') +
+      chk('set-voice', settings.voice, 'Glas', voice ? 'Izgovara svaki dio treninga i cilj.' : 'Na ovom uređaju trenutačno nema hrvatskog glasa, pa ostaju samo tonovi.') +
+      chk('set-demo', settings.demo, 'Demo način', 'Simulirani bicikl s vlastitom poviješću. Tvoje prave vožnje ostaju netaknute.') +
+      chk('set-fast', settings.fast, 'Ubrzaj demo 8×', 'Samo u demo načinu: trening od 45 min prođe za manje od 6 min.') +
+      '</section>' +
+      '<section class="glass pcard set"><h2>Sigurnosna kopija</h2><p class="note">Podaci su spremljeni samo u ovom pregledniku. Kopiju spremi kao tekst i učitaj je u drugom pregledniku ili nakon brisanja podataka.</p>' +
+      '<textarea id="backup-text" aria-label="Tekst sigurnosne kopije" placeholder="Ovdje se prikaže kopija, ili ovdje zalijepi svoju."></textarea>' +
+      '<div class="wrap"><button class="btn" type="button" data-act="backup-show">Prikaži kopiju</button><button class="btn" type="button" data-act="backup-copy">Kopiraj</button><button class="btn" type="button" data-act="backup-load">Učitaj iz teksta</button></div></section>' +
+      '<section class="glass pcard set"><h2>Dijagnostika veze</h2><p class="note">Ako brojke s bicikla ne stižu ili su krive, kopiraj ovo i pošalji.</p><pre id="diag">' + esc(diagText()) + '</pre>' +
+      '<div class="wrap"><button class="btn" type="button" data-act="diag-refresh">Osvježi</button><button class="btn" type="button" data-act="diag-copy">Kopiraj</button></div></section>' +
+      '<div class="wrap"><button class="btn danger" type="button" data-act="reset">Obriši ' + (settings.demo ? 'demo' : 'svoje') + ' podatke</button></div>';
+  }
+  function diagText() {
+    const L = ['Bluetooth API: ' + (hasBT ? (navigator.bluetooth ? 'navigator.bluetooth' : 'navigator.webble') : 'nema'), 'Preglednik: ' + navigator.userAgent,
+      'Bicikl: ' + (bike.name || '–') + (bike.connected ? ' (spojen)' : ' (nije spojen)') + ' · paketa ' + bike.pk + ' · djelitelj otpora ' + bike.resDiv + (bike.range ? ' · raspon otpora ' + bike.range.join(' / ') : ''),
+      'Puls: ' + (hrm.name || '–') + (hrm.connected ? ' (spojen)' : ' (nije spojen)')];
+    bike.log.slice(-8).forEach(x => L.push(new Date(x.t).toLocaleTimeString('hr-HR') + '  ' + x.hex + '  ' + JSON.stringify(x.o)));
+    if (!bike.log.length) L.push('Još nema paketa s bicikla.');
+    return L.join('\n');
+  }
+  let sheetCb = null, sheetMode = null;
+  function openSheet(html, mode) { sheetMode = mode || null; el.sheet.innerHTML = html; el.scrim.hidden = false; const b = el.sheet.querySelector('button'); if (b) b.focus(); }
+  function closeSheet() { el.scrim.hidden = true; sheetCb = null; sheetMode = null; }
+  function ask(title, text, ok, danger, cb) {
+    openSheet('<h2>' + esc(title) + '</h2><p class="note">' + esc(text) + '</p><button class="btn ' + (danger ? 'danger' : 'primary') + '" type="button" data-act="sheet-ok">' + esc(ok) + '</button><button class="btn" type="button" data-act="sheet-x">Odustani</button>');
+    sheetCb = cb;
+  }
+  const opt = (act, v, on, title, sub) => '<button class="opt' + (on ? ' on' : '') + '" type="button" data-act="' + act + '" data-v="' + v + '"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+  let toastT = null;
+  function toast(t) { el.toast.textContent = t; el.toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.toast.hidden = true; }, 3500); }
+  function copy(text, okMsg) {
+    const fail = () => toast('Kopiranje nije uspjelo. Označi tekst i kopiraj ručno.');
+    try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fail); } catch (e) { fail(); }
+  }
+  function setDemo(on) { settings.demo = !!on; saveSettings(); loadProfile(); sel.pick = null; }
+
+  // ---------- events
+  document.addEventListener('click', ev => {
+    if (ev.target === el.scrim) { closeSheet(); return; }
+    const b = ev.target.closest && ev.target.closest('[data-act]'); if (!b || b.disabled) return;
+    const v = b.dataset.v;
+    switch (b.dataset.act) {
+      case 'tab': go(v); break;
+      case 'settings': if (ride && !ride.done) return; go('set'); break;
+      case 'conn': openSheet(connHtml(), 'conn'); liveMini(); break;
+      case 'time': openSheet('<h2>Koliko imaš vremena?</h2>' + [30, 45, 60].map(m => opt('min', m, m === sel.minutes, m + ' min', '')).join('') + '<button class="btn" type="button" data-act="sheet-x">Zatvori</button>'); break;
+      case 'legs-sheet': openSheet('<h2>Kakve su noge?</h2>' + opt('legs', 'fresh', sel.legs === 'fresh', 'Svježe', 'Teški trening može i dan nakon teškog.') + opt('legs', 'normal', sel.legs === 'normal', 'Normalno', 'Nakon teškog dana dolazi baza.') + opt('legs', 'tired', sel.legs === 'tired', 'Umorne', 'Danas samo lagani oporavak.') + '<button class="btn" type="button" data-act="sheet-x">Zatvori</button>'); break;
+      case 'min': sel.minutes = settings.minutes = +v; saveSettings(); closeSheet(); renderToday(); break;
+      case 'legs': sel.legs = settings.legs = v; sel.pick = null; saveSettings(); closeSheet(); renderToday(); break;
+      case 'pick-type': sel.pick = v; go('home'); break;
+      case 'start': start(); break;
+      case 'bike-on': connectBike(); break;
+      case 'bike-off': disconnectBike(); break;
+      case 'hr-on': connectHr(); break;
+      case 'hr-off': disconnectHr(); break;
+      case 'demo-on': setDemo(true); closeSheet(); go(view === 'ride' || view === 'sum' ? 'home' : view); break;
+      case 'demo-off': setDemo(false); closeSheet(); go(view === 'ride' || view === 'sum' ? 'home' : view); break;
+      case 'pause':
+        if (!ride) return;
+        ride.paused = !ride.paused; ride.last = performance.now();
+        el.rPause.innerHTML = ride.paused ? I.playBig : I.pause; el.rPause.setAttribute('aria-label', ride.paused ? 'Nastavi' : 'Pauza'); paint(); break;
+      case 'skip': if (ride && !ride.done) { ride.frac = 0; if (ride.i >= ride.wo.segs.length - 1) finish(); else { ride.i++; ride.segT = 0; segEnter(false); paint(); } } break;
+      case 'end':
+        if (!ride || ride.done) return;
+        if (ride.wo.type === 'ramp' && ride.wo.segs[ride.i].kind === 'work') { rampStop(); paint(); }
+        else ask('Završiti trening?', 'Odrađeni dio se sprema. Nedovršeni intervali računaju se kao neodrađeni.', 'Završi trening', true, finish);
+        break;
+      case 'sheet-ok': { const cb = sheetCb; closeSheet(); if (cb) cb(); break; }
+      case 'sheet-x': closeSheet(); break;
+      case 'rpe-dec': if (ride && ride.rpe > 0) { ride.rpe--; renderSum(); } break;
+      case 'rpe-inc': if (ride && ride.rpe < 10) { ride.rpe++; renderSum(); } break;
+      case 'save': if (ride && ride.entry) saveRide(); break;
+      case 'discard': ask('Odbaciti vožnju?', 'Vožnja se neće spremiti i razine ostaju iste.', 'Odbaci', true, () => { ride = null; go('home'); }); break;
+      case 'backup-show': $('backup-text').value = JSON.stringify({v: 1, real: lsGet(K + ':real'), demo: lsGet(K + ':demo'), settings}); break;
+      case 'backup-copy': { const t = $('backup-text'); if (!t.value) t.value = JSON.stringify({v: 1, real: lsGet(K + ':real'), demo: lsGet(K + ':demo'), settings}); copy(t.value, 'Kopija je u međuspremniku.'); break; }
+      case 'backup-load':
+        try {
+          const o = JSON.parse($('backup-text').value);
+          if (!o || o.v !== 1 || (o.real && typeof o.real !== 'object')) throw new Error('format');
+          ask('Učitati kopiju?', 'Podaci u ovom pregledniku zamijenit će se podacima iz kopije.', 'Učitaj', true, () => { if (o.real) lsSet(K + ':real', o.real); if (o.demo) lsSet(K + ':demo', o.demo); loadProfile(); renderSet(); toast('Kopija je učitana.'); });
+        } catch (e) { toast('Tekst nije valjana kopija. Zalijepi cijeli tekst kopije.'); }
+        break;
+      case 'diag-refresh': $('diag').textContent = diagText(); break;
+      case 'diag-copy': copy(diagText(), 'Dijagnostika je kopirana.'); break;
+      case 'reset': ask('Obrisati podatke?', 'Brišu se povijest, razine i FTP ' + (settings.demo ? 'demo profila' : 'tvog profila') + '. Ovo se ne može vratiti.', 'Obriši', true, () => { try { localStorage.removeItem(pkey()); } catch (e) {} loadProfile(); renderSet(); toast('Podaci su obrisani.'); }); break;
+    }
+  });
+  document.addEventListener('change', ev => {
+    const t = ev.target;
+    if (t.id === 'set-ftp') { profile.ftp = clamp(Math.round(+t.value || profile.ftp), 80, 500); t.value = profile.ftp; saveProfile(); }
+    else if (t.id === 'set-sound') { settings.sound = t.checked; saveSettings(); if (t.checked) { audioInit(); beep(880, 120); } }
+    else if (t.id === 'set-voice') { settings.voice = t.checked; saveSettings(); audioInit(); if (t.checked) say('Glas je uključen.'); }
+    else if (t.id === 'set-demo') { setDemo(t.checked); renderSet(); renderConn(); }
+    else if (t.id === 'set-fast') { settings.fast = t.checked; saveSettings(); }
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.scrim.hidden) closeSheet(); });
+
+  loadProfile(); go('home');
+  setInterval(() => { if (sheetMode === 'conn') liveMini(); if (view !== 'ride' && view !== 'sum') { const st = el.connDot.className; renderConnDot(st); } }, 1000);
+  function renderConnDot(prev) { const now = settings.demo ? 'dot on' : bike.connected ? 'dot ' + (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'dot wait' : 'dot '; if (now !== prev) el.connDot.className = now; }
+  return {_test: {advance: dt => advance(dt, false), ride: () => ride, profile: () => profile, bike, onIBD, go}};
+})();
+</script>
+</body>
+</html>
