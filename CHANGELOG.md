@@ -1,5 +1,12 @@
 # Promjene
 
+## 1.32.0 — 12. 12. 2026.
+
+- Bicikl je maknut iz Mog treninga: nema više kartice Bicikl, zaslona s prijedlogom vožnje ni upisa odrađene vožnje. Početna opet ima pet kartica.
+- Vožnje upisane u verzijama 1.30.0 i 1.31.0 ostaju u povijesti i u tjednom opterećenju pod vrstom Bicikl i dalje se mogu urediti ili obrisati.
+- Stranica bicikla otvara se izravno u pregledniku s Web Bluetoothom, na iPhoneu u Bluefyju. U drugim preglednicima prikazuje samo uputu kako je otvoriti u Bluefyju.
+- Stranica bicikla ima oznaku verzije i sama prelazi na novu kopiju kad preglednik drži staru.
+
 ## 1.31.0 — 12. 12. 2026.
 
 - Zaslon Bicikl predlaže današnju vožnju prema rasporedu utakmica: na dan utakmice bez vožnje, dan prije i dan poslije samo lagani oporavak, dva dana prije mirna baza, tri dana prije tempo, a teška vožnja samo kad su do utakmice četiri dana ili više i najviše jednom tjedno.

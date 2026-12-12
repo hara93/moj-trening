@@ -101,12 +101,14 @@ test('refused write after a trim restores every original record and retains the 
   assert.equal(h.S.stack.at(-1).v,'teamEntry');assert.equal(h.fieldValues['#team-minutes'].value,'80,5');assert.match(h.errors[0],/unos je sačuvan/);assert.equal(h.toasts.length,0);
 });
 
-test('a bike ride is a manual record of its own type: minutes and effort give the load, the form offers it',()=>{
+test('a saved bike ride keeps its type, label and load; the form no longer offers the type for new records',()=>{
   const ride=create({name:'',teamType:'bike',secs:2700,srpe:5,teamContent:[],notes:null});assert.equal(ride.ok,true);
-  assert.equal(ride.entry.kind,'team');assert.equal(ride.entry.teamType,'bike');assert.equal(ride.entry.name,'Vožnja na biciklu');
-  assert.equal(T.sessionAU(ride.entry),225);assert.equal(T.label('bike'),'Vožnja na biciklu');
-  const html=T.render({now,type:'bike'});
-  assert.match(html,/<h1>Zabilježi vožnju na biciklu<\/h1>/);assert.match(html,/<option value="bike" selected>Vožnja na biciklu<\/option>/);
-  assert.doesNotMatch(T.render({now}),/value="bike" selected/);assert.match(T.render({now}),/<option value="training" selected>/);
+  assert.equal(ride.entry.teamType,'bike');assert.equal(ride.entry.name,'Vožnja na biciklu');assert.equal(T.sessionAU(ride.entry),225);
+  assert.doesNotMatch(T.render({now}),/value="bike"/);assert.doesNotMatch(T.render({now,type:'bike'}),/value="bike"/);
+  assert.match(T.render({now,type:'bike'}),/<h1>Zabilježi klub ili utakmicu<\/h1>/);
+  // editing a saved ride shows its own type selected, so saving the form does not turn it into club training
+  assert.match(T.extras(ride.entry),/<option value="bike" selected>Vožnja na biciklu<\/option>/);
+  assert.doesNotMatch(T.extras({teamType:'training'}),/value="bike"/);
+  assert.deepEqual(T.readExtras({querySelector:id=>id==='#team-type'?{value:'bike'}:id==='#team-notes'?{value:''}:null,querySelectorAll:()=>[]},ride.entry).patch,{});
   assert.equal(create({teamType:'swim'}).ok,false);
 });

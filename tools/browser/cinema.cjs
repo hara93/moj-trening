@@ -281,7 +281,7 @@ async function portraitPresentation(p, width, height) {
 
 async function checkHome(p, width) {
   await home(p);
-  assert.equal(await p.locator('#car .hcard').count(), 6); assert.equal(await p.locator('#dots .dot').count(), 6);
+  assert.equal(await p.locator('#car .hcard').count(), 5); assert.equal(await p.locator('#dots .dot').count(), 5);
   assert.equal(await A(p, 'homeGuide').count(), 0); assert.equal(await p.locator('.tabbar .tab').count(), 4);
   await noOverflow(p, '.home', 'unchanged home ' + width);
 }

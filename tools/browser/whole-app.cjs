@@ -47,7 +47,7 @@ async function basics(p){
   await home(p); assert.equal(await A(p,'monthOpen').count(),0);
   assert.equal(await p.locator('.tab').count(),4); assert.equal(await p.locator('.tab[data-tab="analytics"]').count(),1);
   let count=(await store(p)).log.length;
-  const dots=p.locator('#dots .dot'),cards=p.locator('#car .hcard');assert.equal(await dots.count(),6);
+  const dots=p.locator('#dots .dot'),cards=p.locator('#car .hcard');assert.equal(await dots.count(),5);
   await dots.nth(3).focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>document.querySelector('#dots [data-i="3"]').getAttribute('aria-current')==='true');
   await cards.nth(3).click();await by(p,'openField',fieldId).first().waitFor();await noOverflow(p,'field list');
   await home(p);const lib=p.getByRole('button',{name:'Knjižnica vježbi',exact:true});await lib.focus();await p.keyboard.press('Enter');
@@ -62,7 +62,7 @@ async function basics(p){
   await p.locator('.db-daily [data-date="2026-11-06"]').click();assert.match(await p.locator('.view:not([inert])').innerText(),/6\. 11\.|6\. studen|petak,? 6/i);await A(p,'back').first().click();await p.locator('.dashboard').waitFor();
   await A(p,'back').first().click();await A(p,'dashboardProgress').click();assert.match(await p.locator('.view:not([inert])').innerText(),/Napredak/);await noOverflow(p,'progress');await A(p,'back').first().click();await p.locator('.dashboard').waitFor();
   assert.equal((await store(p)).log.length,count);
-  record('home-library-dashboard-progress',{cards:6,device:'375px',keyboard:'Home card & library via Enter',search:'empty + partial + filter clear',fullpageExercise:true});
+  record('home-library-dashboard-progress',{cards:5,device:'375px',keyboard:'Home card & library via Enter',search:'empty + partial + filter clear',fullpageExercise:true});
 }
 async function fieldCatalogue(p){
   await home(p);await p.locator('#car [data-a="fieldList"]').click();

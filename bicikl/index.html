@@ -51,7 +51,6 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 .app[data-view="ride"][data-state="none"] .g2{opacity:.12}
 .app[data-view="sum"] .g2{left:calc(50% - 180px);top:-120px;background:#1FD67A;opacity:.28}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:44px;margin-bottom:16px}
-.top .back{display:flex;align-items:center;gap:4px;min-height:28px;margin-left:-4px;color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
 .top .date{display:block;font-size:13px;font-weight:500;color:var(--sec)}
 .top-r{display:flex;align-items:center;gap:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);flex:none;display:inline-block}
@@ -92,7 +91,7 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 </style>
 <main class="view" id="v-home">
   <h1 id="hTitle">Spreman za trening?</h1>
-  <section class="glass nobt" id="noBt" aria-label="Bicikl se ovdje ne može spojiti" hidden></section>
+  <section class="glass nobt" id="upd" aria-label="Nova verzija stranice" hidden></section>
   <section class="glass hero" id="today" aria-label="Današnji trening"></section>
   <div class="tiles2" id="tiles"></div>
 </main>
@@ -334,6 +333,20 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 .btn.danger{color:var(--red)}
 </style>
 <main class="view" id="v-set" hidden></main>
+
+<style>
+.gate{display:flex;flex-direction:column;gap:16px;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+/* auto margins centre the block when it fits and let it scroll from its top when it does not (a laid-down phone) */
+.gate>:first-child{margin-top:auto}
+.gate>:last-child{margin-bottom:auto}
+.gate h1{font-size:30px;line-height:34px;letter-spacing:-.02em;margin:0}
+.gate p{margin:0;font-size:16px;line-height:24px;color:var(--text-2)}
+.gate ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:24px}
+.gate .addr{padding:12px 14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line);font-size:14px;line-height:20px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.gate .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text)}
+.gate .btn.primary{color:var(--on-lime)}
+</style>
+<main class="view gate" id="v-gate" hidden></main>
 
 <nav class="tabs" id="tabs" aria-label="Glavna navigacija">
   <button type="button" data-act="tab" data-v="home" aria-label="Danas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 5.8l6.3 4.2L10 16.2z"/></svg></button>
@@ -613,6 +626,9 @@ const App = (() => {
   const BT = navigator.bluetooth || navigator.webble || null;
   const hasBT = !!(BT && typeof BT.requestDevice === 'function');
   const K = 'mt.bike.v1';
+  // The page's own version. A browser can keep an old copy for a while (on iPhone there is no hard reload), so the page asks the
+  // server which BUILD is current and moves to it. Change this line with every release of this page.
+  const BUILD = '2026-12-12.5';
   // each workout has its own colour; lime is also the colour of "in the zone"
   const COLOR = {ramp: '#FFFFFF', rec: '#7CC0FF', z2: '#3CE0C8', tempo: '#C8F53C', vo2: '#FF8A5C', sprint: '#B79CFF'};
   const ACC = {ramp: 'ramp test', rec: 'oporavak', z2: 'bazu', tempo: 'tempo', vo2: 'VO2 max', sprint: 'sprint'};
@@ -620,7 +636,6 @@ const App = (() => {
   const LEGS = {fresh: 'svježe', normal: 'normalno', tired: 'umorne'};
   const GL = 132 * 1.5 * Math.PI; // length of the 270° gauge arc
   const I = {
-    back: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     chev: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
     playBig: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
@@ -636,7 +651,7 @@ const App = (() => {
   const app = $('app'), el = {};
   ['top', 'topL', 'connDot', 'connTxt', 'hTitle', 'today', 'tiles', 'lib', 'pFtp', 'pLv', 'pWeek', 'hist', 'tabs', 'scrim', 'sheet', 'toast', 'rSeg', 'rTotL', 'rTotal', 'rClock', 'rNext', 'rZone', 'rZoneG', 'rGap', 'rKnobG', 'rLo', 'rHi', 'rPow', 'rTarget', 'rCue', 'rCad', 'rCadT', 'rRes', 'rResT', 'rResTile', 'rHr', 'rPause', 'rSkip', 'rEnd', 'rProf']
     .forEach(id => { el[id] = $(id); });
-  const views = {home: $('v-home'), lib: $('v-lib'), prog: $('v-prog'), ride: $('v-ride'), sum: $('v-sum'), set: $('v-set')};
+  const views = {home: $('v-home'), lib: $('v-lib'), prog: $('v-prog'), ride: $('v-ride'), sum: $('v-sum'), set: $('v-set'), gate: $('v-gate')};
   let view = 'home';
 
   // ---------- storage: light and local; the backup in Postavke moves it between browsers
@@ -657,12 +672,6 @@ const App = (() => {
   }
   const saveProfile = () => lsSet(pkey(), profile);
   const sel = {minutes: settings.minutes, legs: settings.legs, pick: null};
-  // Moj trening can hand over today's ride in the address: ?t=tempo&m=45 (its match rules pick it)
-  let fromApp = false;
-  try {
-    const q = new URLSearchParams(location.search), t = q.get('t'), m = +q.get('m');
-    if (['rec', 'z2', 'tempo', 'vo2', 'sprint'].indexOf(t) >= 0) { sel.pick = t; fromApp = true; if ([30, 45, 60].indexOf(m) >= 0) sel.minutes = m; }
-  } catch (e) {}
 
   // ---------- Bluetooth: the bike (FTMS) and an optional heart-rate strap
   const bike = {dev: null, connected: false, busy: false, manual: false, name: '', last: 0, pk: 0, d: {}, log: [], resDiv: 1, range: null, msg: ''};
@@ -776,7 +785,7 @@ const App = (() => {
     if (!ok) { wakeHow = 'nije uspjelo'; if (warn) toast('Zaslon se može ugasiti tijekom vožnje. U Postavkama uređaja isključi automatsko zaključavanje.', 9000); }
   }
   function wakeOff() { try { wake && wake.release(); } catch (e) {} wake = null; if (dimApi()) { try { BT.setScreenDimEnabled(true); } catch (e) {} } }
-  document.addEventListener('visibilitychange', () => { if (!ride) return; if (document.visibilityState === 'visible') { if (!ride.done) wakeOn(); } else snap(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkBuild(false); if (!ride) return; if (document.visibilityState === 'visible') { if (!ride.done) wakeOn(); } else snap(); });
   window.addEventListener('pagehide', () => snap());
   // Back during a ride asks first instead of leaving the page; a reload asks where the browser allows it.
   window.addEventListener('popstate', () => { if (!ride || ride.done) return; try { history.pushState({ride: 1}, ''); } catch (e) {} endAsk(); });
@@ -805,23 +814,50 @@ const App = (() => {
   function planToday() {
     const rec = Core.recommend(profile, sel.legs, Date.now()), type = sel.pick || rec.type;
     const wo = Core.build(type, profile.levels[type] || 1, sel.minutes);
-    const why = fromApp && sel.pick === type ? 'Prijedlog Mog treninga prema rasporedu utakmica.' : sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
+    const why = sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
     return {wo, why, rec};
   }
+  // ---------- a browser without Web Bluetooth (Safari and the home screen on iPhone): the page only says where to open it
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const noBtText = isIOS ? 'Safari i ostali obični preglednici na iPhoneu nemaju Bluetooth za web stranice. Za podatke s bicikla otvori ovu stranicu u pregledniku Bluefy (besplatan u App Storeu).'
-    : 'Ovaj preglednik nema Bluetooth za web stranice. Za podatke s bicikla otvori stranicu u Chromeu ili Edgeu, a na iPhoneu u pregledniku Bluefy.';
-  function renderNoBt() {
-    const nb = $('noBt'), on = !hasBT && !settings.demo; nb.hidden = !on;
-    nb.innerHTML = on ? '<b>Ovdje se bicikl ne može spojiti</b><p class="note">' + noBtText + ' Bez toga trening radi kao štoperica s ciljevima.</p>' +
-      '<div class="row"><button class="btn" type="button" data-act="copy-url">Kopiraj adresu</button><button class="btn" type="button" data-act="demo-on">Isprobaj demo</button></div>' : '';
+  const pageUrl = () => location.origin + location.pathname;
+  function gate() {
+    views.gate.innerHTML = isIOS
+      ? '<h1>Otvori u Bluefyju</h1><p>Trening na biciklu radi samo u pregledniku Bluefy. Safari i ostali preglednici na iPhoneu nemaju Bluetooth za web stranice, pa se bicikl ovdje ne može spojiti.</p>' +
+        '<ol><li>Kopiraj adresu.</li><li>Otvori Bluefy i zalijepi je u adresnu traku.</li><li>Spremi je ondje kao oznaku, pa je sljedeći put otvaraš jednim dodirom.</li></ol>' +
+        '<div class="addr">' + esc(pageUrl()) + '</div><button class="btn primary" type="button" data-act="copy-url">Kopiraj adresu</button>' +
+        '<a class="btn" href="https://apps.apple.com/app/id1492822055" rel="noopener">Bluefy u App Storeu</a>'
+      : '<h1>Otvori u pregledniku s Bluetoothom</h1><p>Ovaj preglednik nema Bluetooth za web stranice, pa se bicikl ovdje ne može spojiti. Otvori stranicu u Chromeu ili Edgeu, a na iPhoneu u pregledniku Bluefy.</p>' +
+        '<div class="addr">' + esc(pageUrl()) + '</div><button class="btn primary" type="button" data-act="copy-url">Kopiraj adresu</button>';
+    show('gate');
+  }
+  // ---------- a newer copy of this page on the server
+  let newer = null, updAsked = 0;
+  const updUrl = v => { const q = new URLSearchParams(location.search); q.set('v', v); return location.pathname + '?' + q.toString(); };
+  function renderUpd() {
+    const u = $('upd'); u.hidden = !newer;
+    u.innerHTML = newer ? '<b>Dostupna je nova verzija stranice</b><p class="note">Ovaj preglednik još prikazuje stariju kopiju (' + esc(BUILD) + '). Nova je ' + esc(newer) + '.</p><div class="row"><button class="btn primary" type="button" data-act="update">Učitaj novu verziju</button></div>' : '';
+  }
+  // auto: at the start of a visit the page moves to the new copy by itself (once per version, so a stubborn cache cannot loop it)
+  function checkBuild(auto) {
+    if ((ride && !ride.done) || Date.now() - updAsked < 60000) return;
+    updAsked = Date.now();
+    try {
+      fetch(location.pathname + '?check=' + updAsked, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
+        const m = /const BUILD = '([^']+)';/.exec(t);
+        if (!m || m[1] === BUILD) return;
+        newer = m[1];
+        let tried = null; try { tried = new URLSearchParams(location.search).get('v'); } catch (e) {}
+        if (auto && tried !== newer && !ride) { location.replace(updUrl(newer)); return; }
+        renderUpd();
+      }).catch(() => {});
+    } catch (e) {}
   }
   function renderToday() {
-    renderNoBt();
+    renderUpd();
     const {wo, why, rec} = planToday(), mine = sel.pick && sel.pick !== rec.type;
     el.hTitle.textContent = 'Spreman za ' + ACC[wo.type] + '?';
     el.today.innerHTML =
-      '<div class="hero-top"><span class="chip">' + (fromApp && sel.pick === wo.type ? 'Moj trening' : mine ? 'Tvoj izbor' : 'Preporuka') + '</span><span class="lvl">' + (wo.level ? 'Razina ' + wo.level + '/10' : wo.type === 'ramp' ? 'FTP test' : 'Bez razine') + '</span></div>' +
+      '<div class="hero-top"><span class="chip">' + (mine ? 'Tvoj izbor' : 'Preporuka') + '</span><span class="lvl">' + (wo.level ? 'Razina ' + wo.level + '/10' : wo.type === 'ramp' ? 'FTP test' : 'Bez razine') + '</span></div>' +
       '<div><h2 class="wname">' + esc(wo.name) + '</h2><p class="struct sec">' + esc(Core.describe(wo, profile.ftp)) + '</p></div>' +
       profSvg(wo, 'prof') +
       '<p class="why sec">' + esc(why) + (wo.scale < .8 ? ' Skraćeno zbog vremena.' : '') + '</p>' +
@@ -844,9 +880,6 @@ const App = (() => {
     if (settings.demo) {
       h += '<div class="srow"><div class="grow"><div class="name"><span class="dot on"></span>Simulirani bicikl</div><p class="note">Demo podaci: brojke računa aplikacija, ne dolaze s tvog bicikla. Demo ima vlastitu povijest i razine.</p></div></div>' +
         '<button class="btn" type="button" data-act="demo-off">Isključi demo</button>';
-    } else if (!hasBT) {
-      h += '<div class="srow"><div class="grow"><div class="name"><span class="dot"></span>Bluetooth ovdje nije dostupan</div><p class="note">' + noBtText + ' Bez toga trening radi kao štoperica: cilj čitaš ovdje, a brojke na ekranu bicikla.</p></div></div>' +
-        '<button class="btn" type="button" data-act="demo-on">Isprobaj u demo načinu</button>';
     } else {
       const st = bike.connected ? (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'wait' : '';
       h += '<div class="srow"><div class="grow"><div class="lab">Bicikl</div><div class="name"><span class="dot ' + st + '"></span>' + esc(bike.connected ? bike.name : 'Nije spojen') + '</div><div class="live" id="liveMini"></div>' + (bike.msg ? '<p class="note">' + esc(bike.msg) + '</p>' : '') + '</div>' +
@@ -925,12 +958,12 @@ const App = (() => {
   function show(v) {
     view = v; app.dataset.view = v;
     Object.keys(views).forEach(k => { views[k].hidden = k !== v; });
-    const full = v === 'ride' || v === 'sum';
+    const full = v === 'ride' || v === 'sum' || v === 'gate';
     el.top.hidden = full; el.tabs.hidden = full;
     if (v !== 'ride') app.dataset.state = 'none';
     if (full) return;
     const date = new Date().toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long'});
-    el.topL.innerHTML = v === 'home' ? '<a class="back" href="../">' + I.back + 'Moj trening</a><span class="date">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</span>' : '<h1>' + {lib: 'Treninzi', prog: 'Napredak', set: 'Postavke'}[v] + '</h1>';
+    el.topL.innerHTML = v === 'home' ? '<span class="date">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</span>' : '<h1>' + {lib: 'Treninzi', prog: 'Napredak', set: 'Postavke'}[v] + '</h1>';
     Array.prototype.forEach.call(el.tabs.children, b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     views[v].scrollTop = 0;
   }
@@ -1189,12 +1222,13 @@ const App = (() => {
       '<div class="wrap"><button class="btn" type="button" data-act="backup-show">Prikaži kopiju</button><button class="btn" type="button" data-act="backup-copy">Kopiraj</button><button class="btn" type="button" data-act="backup-load">Učitaj iz teksta</button></div></section>' +
       '<section class="glass pcard set"><h2>Dijagnostika veze</h2><p class="note">Ako brojke s bicikla ne stižu ili su krive, kopiraj ovo i pošalji.</p><pre id="diag">' + esc(diagText()) + '</pre>' +
       '<div class="wrap"><button class="btn" type="button" data-act="diag-refresh">Osvježi</button><button class="btn" type="button" data-act="diag-copy">Kopiraj</button></div></section>' +
-      '<div class="wrap"><button class="btn danger" type="button" data-act="reset">Obriši ' + (settings.demo ? 'demo' : 'svoje') + ' podatke</button></div>';
+      '<div class="wrap"><button class="btn danger" type="button" data-act="reset">Obriši ' + (settings.demo ? 'demo' : 'svoje') + ' podatke</button></div>' +
+      '<p class="note" style="margin-top:14px">Verzija stranice: ' + esc(BUILD) + '</p>';
   }
   function diagText() {
     const L = ['Bluetooth API: ' + (hasBT ? (navigator.bluetooth ? 'navigator.bluetooth' : 'navigator.webble') : 'nema'), 'Preglednik: ' + navigator.userAgent,
       'Bicikl: ' + (bike.name || '–') + (bike.connected ? ' (spojen)' : ' (nije spojen)') + ' · paketa ' + bike.pk + ' · djelitelj otpora ' + bike.resDiv + (bike.range ? ' · raspon otpora ' + bike.range.join(' / ') : ''),
-      'Puls: ' + (hrm.name || '–') + (hrm.connected ? ' (spojen)' : ' (nije spojen)'), 'Zaslon upaljen: ' + wakeHow];
+      'Puls: ' + (hrm.name || '–') + (hrm.connected ? ' (spojen)' : ' (nije spojen)'), 'Zaslon upaljen: ' + wakeHow, 'Verzija stranice: ' + BUILD];
     bike.log.slice(-8).forEach(x => L.push(new Date(x.t).toLocaleTimeString('hr-HR') + '  ' + x.hex + '  ' + JSON.stringify(x.o)));
     if (!bike.log.length) L.push('Još nema paketa s bicikla.');
     return L.join('\n');
@@ -1233,17 +1267,18 @@ const App = (() => {
       case 'legs-sheet': openSheet('<h2>Kakve su noge?</h2>' + opt('legs', 'fresh', sel.legs === 'fresh', 'Svježe', 'Teški trening može i dan nakon teškog.') + opt('legs', 'normal', sel.legs === 'normal', 'Normalno', 'Nakon teškog dana dolazi baza.') + opt('legs', 'tired', sel.legs === 'tired', 'Umorne', 'Danas samo lagani oporavak.') + '<button class="btn" type="button" data-act="sheet-x">Zatvori</button>'); break;
       case 'min': sel.minutes = settings.minutes = +v; saveSettings(); closeSheet(); renderToday(); break;
       case 'legs': sel.legs = settings.legs = v; sel.pick = null; saveSettings(); closeSheet(); renderToday(); break;
-      case 'pick-type': sel.pick = v; fromApp = false; go('home'); break;
+      case 'pick-type': sel.pick = v; go('home'); break;
       case 'start':
         if (settings.demo || bike.connected) { start(); break; }
-        openSheet('<h2>Bicikl nije spojen</h2><p class="note">' + (hasBT ? 'Bez bicikla nema snage, kadence ni prijedloga otpora. Trening tada radi kao štoperica s ciljevima.' : noBtText + ' Trening ovdje radi kao štoperica s ciljevima.') + '</p>' +
-          (hasBT ? '<button class="btn primary" type="button" data-act="start-bike">Spoji bicikl i kreni</button>' : '') + '<button class="btn" type="button" data-act="start-bare">Vozi bez podataka</button><button class="btn" type="button" data-act="sheet-x">Odustani</button>');
+        openSheet('<h2>Bicikl nije spojen</h2><p class="note">Bez bicikla nema snage, kadence ni prijedloga otpora. Trening tada radi kao štoperica s ciljevima.</p>' +
+          '<button class="btn primary" type="button" data-act="start-bike">Spoji bicikl i kreni</button><button class="btn" type="button" data-act="start-bare">Vozi bez podataka</button><button class="btn" type="button" data-act="sheet-x">Odustani</button>');
         break;
       case 'start-bare': closeSheet(); start(); break;
       case 'start-bike': closeSheet(); audioInit(); connectBike().then(() => { if (bike.connected && !ride) start(); else if (!bike.connected) openSheet(connHtml(), 'conn'); }); break;
       case 'resume': closeSheet(); resume(); break;
       case 'resume-drop': closeSheet(); snapDrop(); break;
-      case 'copy-url': copy(location.href.split('#')[0], 'Adresa je kopirana. Zalijepi je u Bluefy.'); break;
+      case 'update': location.replace(updUrl(newer || BUILD)); break;
+      case 'copy-url': copy(pageUrl(), 'Adresa je kopirana. Zalijepi je u Bluefy.'); break;
       case 'bike-on': connectBike(); break;
       case 'bike-off': disconnectBike(); break;
       case 'hr-on': connectHr(); break;
@@ -1287,7 +1322,8 @@ const App = (() => {
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.scrim.hidden) closeSheet(); });
 
-  loadProfile(); go('home'); offerResume();
+  if (hasBT) { loadProfile(); go('home'); offerResume(); } else gate();
+  checkBuild(true);
   setInterval(() => { if (sheetMode === 'conn') liveMini(); if (view !== 'ride' && view !== 'sum') { const st = el.connDot.className; renderConnDot(st); } }, 1000);
   function renderConnDot(prev) { const now = settings.demo ? 'dot on' : bike.connected ? 'dot ' + (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'dot wait' : 'dot '; if (now !== prev) el.connDot.className = now; }
   return {_test: {advance: dt => advance(dt, false), ride: () => ride, profile: () => profile, bike, onIBD, go}};

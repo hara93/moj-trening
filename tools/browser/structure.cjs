@@ -93,8 +93,8 @@ async function manualSet(page,set) {
 
 async function navigation(page, width) {
   await home(page);
-  assert.equal(await page.locator('#car .hcard').count(), 6);
-  assert.equal(await page.locator('#dots .dot').count(), 6);
+  assert.equal(await page.locator('#car .hcard').count(), 5);
+  assert.equal(await page.locator('#dots .dot').count(), 5);
   assert.deepEqual(await page.locator('.tabbar .tab').evaluateAll(nodes => nodes.map(n => n.dataset.tab)),
     ['dashboard', 'home', 'library', 'analytics']);
   await page.getByRole('button', { name: 'Moj pregled', exact: true }).click();
