@@ -31,7 +31,7 @@
   function shift(at,days){var d=new Date(at);d.setDate(d.getDate()+days);d.setHours(0,0,0,0);return d.getTime();}
   function calendarDay(at){var d=new Date(at);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;}
   function kind(entry){if(entry.calmOnly)return null;   // calm breathing alone is not a session (not counted, not missing RPE)
-    return entry.kind==='team'?(entry.teamType==='match'?'match':'team'):entry.kind==='protocol'?'protocol':entry.kind==='field'?'field':entry.kind==null?'legacy':null;}
+    return entry.kind==='team'?(entry.teamType==='match'?'match':entry.teamType==='bike'?'bike':'team'):entry.kind==='protocol'?'protocol':entry.kind==='field'?'field':entry.kind==null?'legacy':null;}
   function records(log,now){
     var byId=new Map(),anonymous=[];
     (Array.isArray(log)?log:[]).forEach(function(entry,index){
@@ -44,8 +44,8 @@
     return anonymous.concat(Array.from(byId.values())).filter(function(row){return kind(row.entry)&&row.entry.at<=now;})
       .sort(function(a,b){return b.entry.at-a.entry.at||a.index-b.index;}).map(function(row){return row.entry;});
   }
-  var labels={protocol:'Treninzi',field:'Teren',team:'Ekipni trening',match:'Utakmice',legacy:'Stariji zapisi'};
-  var workoutLabels={protocol:'Trening',field:'Trening na terenu',team:'Ekipni trening',match:'Utakmica',legacy:'Stariji zapis'};
+  var labels={protocol:'Treninzi',field:'Teren',bike:'Bicikl',team:'Ekipni trening',match:'Utakmice',legacy:'Stariji zapisi'};
+  var workoutLabels={protocol:'Trening',field:'Trening na terenu',bike:'Vožnja na biciklu',team:'Ekipni trening',match:'Utakmica',legacy:'Stariji zapis'};
   function period(log,from,to,includeWorkouts){
     var entries=log.filter(function(entry){return entry.at>=from&&entry.at<to;});
     var out={from:from,to:to,sessions:entries.length,rated:0,knownMinutes:0,missingDuration:0,missingRpe:0,missingAU:0,knownAU:0,totalAU:null,complete:false,byKind:[]};

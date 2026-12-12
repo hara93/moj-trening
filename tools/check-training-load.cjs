@@ -226,3 +226,10 @@ test('1.25.0: calm-only follows what was done: a mixed record with only the brea
   assert.equal(zero.entry.calmOnly,true);assert.equal(zero.entry.load2.B,0);assert.equal(zero.entry.load2Status,undefined);assert.equal(Load.sessionAU(zero.entry),0);
   const back=H.edit(zero.entry,{items:[{index:1,setsDone:2}]});assert.equal(back.ok,true);assert.equal(back.entry.calmOnly,undefined);
 });
+
+test('a bike ride counts in the week under its own kind, apart from club training',()=>{
+  const ride={historyId:'hbike',kind:'team',teamType:'bike',name:'Tempo',at:at('2026-11-05'),secs:2700,srpe:5};
+  const club={historyId:'hclub',kind:'team',teamType:'training',name:'Klub',at:at('2026-11-04'),secs:3600,srpe:6};
+  const current=summary([ride,club]).effort.current,by=k=>current.byKind.find(x=>x.kind===k);
+  assert.equal(by('bike').knownAU,225);assert.equal(by('bike').label,'Bicikl');assert.equal(by('team').knownAU,360);assert.equal(current.totalAU,585);
+});

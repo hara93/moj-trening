@@ -64,7 +64,7 @@
       (binDays>1?'<p class="tl-chart-note">Do '+number(binDays,0)+' dana po stupcu · dodirni za detalje</p>':'')+
       (days.some(function(day){return day.missingAU;})?'<p class="tl-chart-note">* Poznati dio napora · ? nedostaju podaci</p>':'');
   }
-  var effortKinds=['protocol','field','team','match','legacy'];
+  var effortKinds=['protocol','field','bike','team','match','legacy'];
   function effortDial(buckets,total){
     var tickCount=28,radius=50,circumference=2*Math.PI*radius;
     var step=circumference/tickCount,tick=step*.79;

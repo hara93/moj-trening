@@ -93,6 +93,7 @@
 .tl-kind-row.tl-kind-muted i {background:var(--text-2);opacity:.55}
 .tl-distribution [data-load-ring-kind="protocol"] {--tl-kind-color:#36D8AC}
 .tl-distribution [data-load-ring-kind="field"] {--tl-kind-color:#52C6F0}
+.tl-distribution [data-load-ring-kind="bike"] {--tl-kind-color:#F09A52}
 .tl-distribution [data-load-ring-kind="team"] {--tl-kind-color:#6FE082}
 .tl-distribution [data-load-ring-kind="match"] {--tl-kind-color:#E9CE67}
 .tl-distribution [data-load-ring-kind="legacy"] {--tl-kind-color:#B29AF4}

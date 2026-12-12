@@ -1,5 +1,11 @@
 # Promjene
 
+## 1.30.0 — 12. 12. 2026.
+
+- Kartica Bicikl otvara zaslon s dva izbora: Otvori bicikl i Upiši odrađenu vožnju. Ispod su zadnje upisane vožnje.
+- Vožnja se upisuje ručno: naziv, datum, minute i napor. Ulazi u povijest kao Vožnja na biciklu i broji se u tjedno opterećenje pod vlastitom vrstom Bicikl.
+- Vožnju možeš upisati i iz Ekipnog dnevnika, odabirom vrste Vožnja na biciklu.
+
 ## 1.29.0 — 12. 12. 2026.
 
 - Na početnoj je nova kartica Bicikl. Otvara stranicu za vođenu vožnju na sobnom biciklu, a s nje se poveznicom „Moj trening“ vraćaš natrag.

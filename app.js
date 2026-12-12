@@ -320,7 +320,7 @@ function packVideo(e){ return e && (S.pack && S.pack.videos || {})[e.id] || ''; 
 function exAlt(e){ return e && e.alt && norm(e.alt) !== norm(e.name) ? e.alt : ''; }
 
 /* ---------- on-device storage ---------- */
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 const STORE_KEY = 'mt.data.v1';
 const BACKUP_KIND = 'moj-trening-backup', PACK_KIND = 'moj-trening-media-pack';
 const WORKOUT_FILE_KIND = 'moj-trening-protocol';
@@ -1644,7 +1644,7 @@ VIEWS.home = function(){
     { k:'kondicija', t:'Kondicija', s:'Na terenu · STATSports', bg:'#33404A', ic:I.run, a:{a:'fieldList'} },
     { k:'knjiznica', t:'Knjižnica', s: Object.keys(S.ex).length ? nVj(Object.keys(S.ex).length) : 'Moje vježbe', bg:'#2B2F37', ic:I.book, a:{a:'tab', tab:'library'} },
     // the bike trainer is its own page under bicikl/ (1.29.0); the card leaves this app for it
-    { k:'bicikl', t:'Bicikl', s:'Vođena vožnja · Yesoul', bg:'#2C4640', ic:I.bike, a:{a:'openBike'} }
+    { k:'bicikl', t:'Bicikl', s:'Vođena vožnja · Yesoul', bg:'#2C4640', ic:I.bike, a:{a:'bikeView'} }
   ].filter(Boolean);
   const attrs = o => Object.keys(o).map(k => (k==='a' ? 'data-a' : 'data-'+k) + '="' + esc(o[k]) + '"').join(' ');
   // a card's cover picture (media.js EXCOVERS, portrait) fills the whole card under the same scrim; without one, or when it cannot
@@ -1882,6 +1882,18 @@ VIEWS.history = function(t) {
 };
 VIEWS.historyDetail = t => TrainingHistory.render({ mode:'detail', entry:historyDisplay(historyRecord(t.id)), deleteConfirm:!!t.original });
 VIEWS.historyEdit = t => TrainingHistory.render({ mode:'edit', entry:historyDisplay(t.original) });
+// 1.30.0: the bike trainer keeps its rides in its own browser (on iPhone in Bluefy), so a ride gets here by hand:
+// kind, minutes and effort, saved as a team-diary record of type 'bike' and counted in the weekly load
+VIEWS.bike = function(){
+  const now = Date.now(), rides = S.log.filter(l => l.kind === 'team' && l.teamType === 'bike' && l.at <= now).slice(0, 5);
+  const row = (a, ic, t, m) => '<button class="row" ' + a + '><span class="thumb" style="background:#2C4640">' + pathIcon(ic, 28) + '</span><span class="tx"><span class="t">' + esc(t) + '</span><span class="m"><span>' + esc(m) + '</span></span></span>' + I.chev + '</button>';
+  return '<div class="view gut">' + topbar(backBtn()) + '<h1 class="h1">Bicikl</h1><p class="sub">Vožnju vodi stranica bicikla. Odrađenu vožnju upiši ovdje, da uđe u povijest i tjedno opterećenje.</p>' +
+    '<div class="list" style="margin-top:14px">' + row('data-a="openBike"', I.bike, 'Otvori bicikl', 'Vođena vožnja · na iPhoneu u pregledniku Bluefy') +
+    row('data-a="teamNew" data-type="bike"', 'M12 4v16M4 12h16', 'Upiši odrađenu vožnju', 'Vrsta, minute i napor') + '</div>' +
+    '<h2 class="h2">Zadnje vožnje</h2>' + (rides.length ? '<div class="list" style="margin-top:14px">' + rides.map(l => { const au = TrainingLoad.sessionAU(l);
+      return '<button class="row" data-a="historyOpen" data-id="' + esc(l.historyId) + '"><span class="thumb" style="background:#2C4640">' + pathIcon(I.bike, 28) + '</span><span class="tx"><span class="t">' + esc(l.name) + '</span><span class="m"><span>' + esc(shortDate(l.at)) + ' · ' + Math.round(l.secs / 60) + ' min' + (au === null ? '' : ' · ' + Math.round(au) + ' j.n.') + '</span></span></span>' + I.chev + '</button>'; }).join('') + '</div>'
+      : '<div class="empty">Još nema upisanih vožnji.</div>') + '<div style="height:24px"></div></div>';
+};
 VIEWS.teamEntry = t => TeamDiary.render({ now:Date.now(), date:t.date, type:t.type });
 
 function teamError(message){
@@ -7374,7 +7386,7 @@ const A = {
   historyList: () => go({ v:'history', page:1 }),
   teamNew: (d={}) => {
     if (S.dbState !== 'ready') { toast('Pričekaj da se tvoji podaci učitaju.'); return; }
-    go({ v:'teamEntry', date:MonthPlan.valid(d.date)?d.date:dateKey(Date.now()), type:d.type==='match'?'match':'training', historyId:uid('h') });
+    go({ v:'teamEntry', date:MonthPlan.valid(d.date)?d.date:dateKey(Date.now()), type:d.type==='match'?'match':d.type==='bike'?'bike':'training', historyId:uid('h') });
   },
   teamCancel: () => { if (top().v === 'teamEntry') A.back(); },
   teamSave: () => {
@@ -7479,6 +7491,7 @@ const A = {
   },
   tab: d => setTab(d.tab),
   openBike: () => { location.href = './bicikl/'; },
+  bikeView: () => go({ v:'bike' }),
   back: () => {
     S.planAsk = false;   // the plan's restart question closes when you leave or come back to the field list
     captureEditForm();
