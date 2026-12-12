@@ -91,6 +91,7 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 </style>
 <main class="view" id="v-home">
   <h1 id="hTitle">Spreman za trening?</h1>
+  <section class="glass nobt" id="noBt" aria-label="Bicikl se ovdje ne može spojiti" hidden></section>
   <section class="glass hero" id="today" aria-label="Današnji trening"></section>
   <div class="tiles2" id="tiles"></div>
 </main>
@@ -311,6 +312,9 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 .grow{flex:1;min-width:0}
 .name{font-weight:700;font-size:16px;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
 .live{font-variant-numeric:tabular-nums;color:var(--sec);font-size:13px;margin-top:2px}
+.nobt{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.nobt b{font-size:16px}
+.nobt .row{display:flex;flex-wrap:wrap;gap:8px}
 .link{color:var(--lime);font-weight:700;min-height:44px;text-align:left}
 .toast{position:fixed;left:50%;bottom:max(96px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#F4F6FF;color:#060914;font-weight:700;border-radius:16px;padding:12px 16px;z-index:20;max-width:calc(100% - 40px);text-align:center}
 </style>
@@ -595,7 +599,7 @@ const App = (() => {
   // ---------- storage: light and local; the backup in Postavke moves it between browsers
   function lsGet(k) { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-  const settings = Object.assign({sound: true, voice: true, demo: !hasBT, fast: false, minutes: 45, legs: 'normal'}, lsGet(K + ':settings') || {});
+  const settings = Object.assign({sound: true, voice: true, demo: false, fast: false, minutes: 45, legs: 'normal'}, lsGet(K + ':settings') || {});
   const saveSettings = () => lsSet(K + ':settings', settings);
   const pkey = () => K + (settings.demo ? ':demo' : ':real');
   const blank = ftp => ({ftp, ftpTestedAt: null, levels: {z2: 1, tempo: 1, vo2: 1, sprint: 1}, easyStreak: 0, failStreak: 0, history: [], resMap: {}});
@@ -713,9 +717,21 @@ const App = (() => {
     if (!settings.voice || !voice || (settings.demo && settings.fast)) return;
     try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = voice.lang; u.rate = 1.05; window.speechSynthesis.speak(u); } catch (e) {}
   }
-  async function wakeOn() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
-  function wakeOff() { try { wake && wake.release(); } catch (e) {} wake = null; }
-  document.addEventListener('visibilitychange', () => { if (ride && !ride.done && document.visibilityState === 'visible') wakeOn(); });
+  // The standard wake lock first; Bluefy has its own switch (dimming off = screen stays on). wakeHow says which one took.
+  let wakeHow = 'nije traženo';
+  const dimApi = () => BT && typeof BT.setScreenDimEnabled === 'function';
+  async function wakeOn(warn) {
+    let ok = false;
+    try { wake = await navigator.wakeLock.request('screen'); ok = true; wakeHow = 'wakeLock'; } catch (e) { wake = null; }
+    if (!ok && dimApi()) { try { BT.setScreenDimEnabled(false); ok = true; wakeHow = 'Bluefy setScreenDimEnabled(false)'; } catch (e) {} }
+    if (!ok) { wakeHow = 'nije uspjelo'; if (warn) toast('Zaslon se može ugasiti tijekom vožnje. U Postavkama uređaja isključi automatsko zaključavanje.', 9000); }
+  }
+  function wakeOff() { try { wake && wake.release(); } catch (e) {} wake = null; if (dimApi()) { try { BT.setScreenDimEnabled(true); } catch (e) {} } }
+  document.addEventListener('visibilitychange', () => { if (!ride) return; if (document.visibilityState === 'visible') { if (!ride.done) wakeOn(); } else snap(); });
+  window.addEventListener('pagehide', () => snap());
+  // Back during a ride asks first instead of leaving the page; a reload asks where the browser allows it.
+  window.addEventListener('popstate', () => { if (!ride || ride.done) return; try { history.pushState({ride: 1}, ''); } catch (e) {} endAsk(); });
+  window.addEventListener('beforeunload', ev => { if (ride && !ride.done && !ride.paused) { snap(); ev.preventDefault(); ev.returnValue = ''; } });
 
   // ---------- shared drawing
   let gid = 0;
@@ -743,7 +759,16 @@ const App = (() => {
     const why = sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
     return {wo, why, rec};
   }
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const noBtText = isIOS ? 'Safari i ostali obični preglednici na iPhoneu nemaju Bluetooth za web stranice. Za podatke s bicikla otvori ovu stranicu u pregledniku Bluefy (besplatan u App Storeu).'
+    : 'Ovaj preglednik nema Bluetooth za web stranice. Za podatke s bicikla otvori stranicu u Chromeu ili Edgeu, a na iPhoneu u pregledniku Bluefy.';
+  function renderNoBt() {
+    const nb = $('noBt'), on = !hasBT && !settings.demo; nb.hidden = !on;
+    nb.innerHTML = on ? '<b>Ovdje se bicikl ne može spojiti</b><p class="note">' + noBtText + ' Bez toga trening radi kao štoperica s ciljevima.</p>' +
+      '<div class="row"><button class="btn" type="button" data-act="copy-url">Kopiraj adresu</button><button class="btn" type="button" data-act="demo-on">Isprobaj demo</button></div>' : '';
+  }
   function renderToday() {
+    renderNoBt();
     const {wo, why, rec} = planToday(), mine = sel.pick && sel.pick !== rec.type;
     el.hTitle.textContent = 'Spreman za ' + ACC[wo.type] + '?';
     el.today.innerHTML =
@@ -771,7 +796,7 @@ const App = (() => {
       h += '<div class="srow"><div class="grow"><div class="name"><span class="dot on"></span>Simulirani bicikl</div><p class="note">Demo podaci: brojke računa aplikacija, ne dolaze s tvog bicikla. Demo ima vlastitu povijest i razine.</p></div></div>' +
         '<button class="btn" type="button" data-act="demo-off">Isključi demo</button>';
     } else if (!hasBT) {
-      h += '<div class="srow"><div class="grow"><div class="name"><span class="dot"></span>Bluetooth ovdje nije dostupan</div><p class="note">Ovaj prikaz nema pristup Bluetoothu. Podaci uživo rade u pregledniku s Web Bluetoothom, na iPhoneu u Bluefyju. Bez toga trening radi kao vođeni timer: cilj čitaš ovdje, a brojke na ekranu bicikla.</p></div></div>' +
+      h += '<div class="srow"><div class="grow"><div class="name"><span class="dot"></span>Bluetooth ovdje nije dostupan</div><p class="note">' + noBtText + ' Bez toga trening radi kao štoperica: cilj čitaš ovdje, a brojke na ekranu bicikla.</p></div></div>' +
         '<button class="btn" type="button" data-act="demo-on">Isprobaj u demo načinu</button>';
     } else {
       const st = bike.connected ? (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'wait' : '';
@@ -870,16 +895,54 @@ const App = (() => {
   function start() {
     const wo = planToday().wo; audioInit();
     const a = {n: 0, sp: 0, maxP: 0, nc: 0, sc: 0, nh: 0, sh: 0, workPlanned: 0, workDone: 0, workSamp: 0, workIn: 0, best60: 0, win: [], winSum: 0, trace: [], acc: [0, 0], rampLastW: 0, rampPartial: 0, failRun: 0};
-    const before = [], after = []; let c = 0;
-    wo.segs.forEach(s => { before.push(c); c += s.dur; if (s.kind === 'work') a.workPlanned += s.dur; });
-    wo.segs.forEach((s, i) => { after.push(wo.total - before[i] - s.dur); });
-    ride = {wo, i: 0, segT: 0, T: 0, frac: 0, paused: false, done: false, last: performance.now(), agg: a, t: null, sc: [0, 1], z: [0, 1], sug: null, nextTxt: '', cueKey: '', recent: [], beepK: null, before, after, entry: null, rpe: 5};
+    wo.segs.forEach(s => { if (s.kind === 'work') a.workPlanned += s.dur; });
+    ride = newRide(wo, a);
     sim.res = 20; sim.cad = 60; sim.p = 0; sim.hr = 92;
-    el.rPause.innerHTML = I.pause; el.rPause.setAttribute('aria-label', 'Pauza');
+    rideUi(true); snap();
+  }
+  function newRide(wo, a) {
+    const before = [], after = []; let c = 0;
+    wo.segs.forEach(s => { before.push(c); c += s.dur; });
+    wo.segs.forEach((s, i) => { after.push(wo.total - before[i] - s.dur); });
+    return {wo, i: 0, segT: 0, T: 0, frac: 0, paused: false, done: false, last: performance.now(), agg: a, t: null, sc: [0, 1], z: [0, 1], sug: null, nextTxt: '', cueKey: '', recent: [], beepK: null, before, after, entry: null, rpe: 5, snapAt: 0};
+  }
+  function rideUi(first) {
+    const wo = ride.wo;
+    el.rPause.innerHTML = ride.paused ? I.playBig : I.pause; el.rPause.setAttribute('aria-label', ride.paused ? 'Nastavi' : 'Pauza');
     el.rSkip.hidden = wo.type === 'ramp';
     el.rTotL.textContent = wo.type === 'ramp' ? 'proteklo' : 'još';
-    show('ride'); segEnter(true); paint(); wakeOn();
+    show('ride'); segEnter(first ? true : 2); paint(); wakeOn(true);
+    try { if (!(history.state && history.state.ride)) history.pushState({ride: 1}, ''); } catch (e) {}
     clearInterval(timer); timer = setInterval(tick, 200);
+  }
+  // The ride in progress is written down every few seconds, so a reload or the system closing the page does not lose it.
+  const RK = K + ':ride';
+  function snap() {
+    if (!ride) return;
+    ride.snapAt = Date.now();
+    lsSet(RK, {v: 1, ts: ride.snapAt, demo: settings.demo, wo: ride.wo, i: ride.i, segT: ride.segT, T: ride.T, frac: ride.frac, agg: ride.agg, rpe: ride.rpe, entry: ride.entry});
+  }
+  function snapDrop() { try { localStorage.removeItem(RK); } catch (e) {} }
+  function snapRead() {
+    const o = lsGet(RK);
+    if (!o || o.v !== 1 || !o.wo || !Array.isArray(o.wo.segs) || !o.agg || !(o.i >= 0 && o.i < o.wo.segs.length)) return null;
+    if (Date.now() - o.ts > 12 * 3600 * 1000 || (!o.entry && o.T < 30)) { snapDrop(); return null; }
+    return o.demo === settings.demo ? o : null;
+  }
+  function offerResume() {
+    const o = snapRead(); if (!o) return;
+    const ago = Math.max(1, Math.round((Date.now() - o.ts) / 60000));
+    openSheet('<h2>Nastaviti vožnju?</h2><p class="note">' + esc(o.wo.name) + (o.entry ? ', odrađena, ali nije spremljena.' : ', odvoženo ' + mmss(o.T) + ' od ' + mmss(o.wo.total) + '.') +
+      ' Prekinuta prije ' + (ago < 90 ? ago + ' min' : Math.round(ago / 60) + ' h') + '.' + (o.entry ? '' : ' Vožnja se nastavlja pauzirana, da stigneš spojiti bicikl.') + '</p>' +
+      '<button class="btn primary" type="button" data-act="resume">' + (o.entry ? 'Otvori vožnju' : 'Nastavi vožnju') + '</button><button class="btn danger" type="button" data-act="resume-drop">Odbaci vožnju</button>');
+  }
+  function resume() {
+    const o = snapRead(); if (!o) return;
+    audioInit();
+    ride = newRide(o.wo, o.agg);
+    ride.i = o.i; ride.segT = o.segT; ride.T = o.T; ride.frac = o.frac; ride.rpe = o.rpe == null ? 5 : o.rpe; ride.snapAt = Date.now();
+    if (o.entry) { ride.done = true; ride.entry = o.entry; show('sum'); renderSum(); return; }
+    ride.paused = true; rideUi(false);
   }
   function segEnter(first) {
     const wo = ride.wo, s = wo.segs[ride.i], t = ride.t = Core.target(s, profile.ftp);
@@ -901,14 +964,14 @@ const App = (() => {
     if (ramp) { el.rEnd.textContent = 'Ne mogu više'; el.rEnd.setAttribute('aria-label', 'Ne mogu više, završi test'); }
     else { el.rEnd.innerHTML = I.stop; el.rEnd.setAttribute('aria-label', 'Završi trening'); }
     if (!first) beep(s.kind === 'work' ? 1320 : 660, 350);
-    const spoken = first ? 'Krećemo. Zagrijavanje.' : s.kind === 'work' ? s.label.split(' · ')[0] + '. ' + (t.max ? 'Punom snagom.' : t.w + ' vata.') + (sug ? ' Otpor oko ' + sug + '.' : '') : s.kind === 'cool' ? 'Hlađenje.' : s.kind === 'fill' ? 'Baza do kraja.' : s.kind === 'warm' ? '' : 'Odmor.';
+    const spoken = first === 2 ? '' : first ? 'Krećemo. Zagrijavanje.' : s.kind === 'work' ? s.label.split(' · ')[0] + '. ' + (t.max ? 'Punom snagom.' : t.w + ' vata.') + (sug ? ' Otpor oko ' + sug + '.' : '') : s.kind === 'cool' ? 'Hlađenje.' : s.kind === 'fill' ? 'Baza do kraja.' : s.kind === 'warm' ? '' : 'Odmor.';
     if (spoken) say(spoken);
   }
   function tick() {
     if (!ride || ride.done) return;
     const now = performance.now(), dt = (now - ride.last) / 1000; ride.last = now;
     if (!ride.paused) advance(Math.min(dt, 3600) * (settings.demo && settings.fast ? 8 : 1), dt > 3 && !settings.demo);
-    if (ride && !ride.done) paint();
+    if (ride && !ride.done) { paint(); if (Date.now() - ride.snapAt > 5000) snap(); }
   }
   // Moves the clock by dt seconds: one sample per second of riding, segment changes on the way.
   function advance(dt, stale) {
@@ -985,7 +1048,7 @@ const App = (() => {
   }
   function finish() {
     ride.done = true; clearInterval(timer); wakeOff();
-    if (ride.T < 120) { ride = null; go('home'); toast('Vožnja kraća od 2 min nije spremljena.'); return; }
+    if (ride.T < 120) { ride = null; snapDrop(); go('home'); toast('Vožnja kraća od 2 min nije spremljena.'); return; }
     beep(1320, 600); say('Trening gotov.');
     const a = ride.agg, wo = ride.wo, dur = Math.round(ride.T);
     ride.entry = {
@@ -996,7 +1059,7 @@ const App = (() => {
       hasPower: a.n > dur * .5, scale: wo.scale, src: settings.demo ? 'demo' : a.n ? 'live' : 'none',
     };
     if (wo.type === 'ramp') ride.entry.ftpNew = Core.rampFtp(a.best60, a.rampLastW, a.rampPartial);
-    show('sum'); renderSum();
+    snap(); show('sum'); renderSum();
   }
 
   // ---------- after the ride: the effort rating shows at once what it does to the next workout
@@ -1054,7 +1117,7 @@ const App = (() => {
     delete e.ftpNew;
     profile.history.unshift(e); if (profile.history.length > 200) profile.history.length = 200;
     sel.pick = null; ride = null;
-    const ok = saveProfile();
+    const ok = saveProfile(); if (ok) snapDrop();
     go('prog');
     toast(ok ? 'Vožnja je spremljena.' : 'Spremanje u ovom pregledniku nije uspjelo. Podaci vrijede do zatvaranja stranice.');
   }
@@ -1080,7 +1143,7 @@ const App = (() => {
   function diagText() {
     const L = ['Bluetooth API: ' + (hasBT ? (navigator.bluetooth ? 'navigator.bluetooth' : 'navigator.webble') : 'nema'), 'Preglednik: ' + navigator.userAgent,
       'Bicikl: ' + (bike.name || '–') + (bike.connected ? ' (spojen)' : ' (nije spojen)') + ' · paketa ' + bike.pk + ' · djelitelj otpora ' + bike.resDiv + (bike.range ? ' · raspon otpora ' + bike.range.join(' / ') : ''),
-      'Puls: ' + (hrm.name || '–') + (hrm.connected ? ' (spojen)' : ' (nije spojen)')];
+      'Puls: ' + (hrm.name || '–') + (hrm.connected ? ' (spojen)' : ' (nije spojen)'), 'Zaslon upaljen: ' + wakeHow];
     bike.log.slice(-8).forEach(x => L.push(new Date(x.t).toLocaleTimeString('hr-HR') + '  ' + x.hex + '  ' + JSON.stringify(x.o)));
     if (!bike.log.length) L.push('Još nema paketa s bicikla.');
     return L.join('\n');
@@ -1094,10 +1157,15 @@ const App = (() => {
   }
   const opt = (act, v, on, title, sub) => '<button class="opt' + (on ? ' on' : '') + '" type="button" data-act="' + act + '" data-v="' + v + '"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
   let toastT = null;
-  function toast(t) { el.toast.textContent = t; el.toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.toast.hidden = true; }, 3500); }
+  function toast(t, ms) { el.toast.textContent = t; el.toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.toast.hidden = true; }, ms || 3500); }
   function copy(text, okMsg) {
     const fail = () => toast('Kopiranje nije uspjelo. Označi tekst i kopiraj ručno.');
     try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fail); } catch (e) { fail(); }
+  }
+  function endAsk() {
+    if (!ride || ride.done) return;
+    if (ride.wo.type === 'ramp' && ride.wo.segs[ride.i].kind === 'work') { rampStop(); paint(); }
+    else ask('Završiti trening?', 'Odrađeni dio se sprema. Nedovršeni intervali računaju se kao neodrađeni.', 'Završi trening', true, finish);
   }
   function setDemo(on) { settings.demo = !!on; saveSettings(); loadProfile(); sel.pick = null; }
 
@@ -1115,7 +1183,16 @@ const App = (() => {
       case 'min': sel.minutes = settings.minutes = +v; saveSettings(); closeSheet(); renderToday(); break;
       case 'legs': sel.legs = settings.legs = v; sel.pick = null; saveSettings(); closeSheet(); renderToday(); break;
       case 'pick-type': sel.pick = v; go('home'); break;
-      case 'start': start(); break;
+      case 'start':
+        if (settings.demo || bike.connected) { start(); break; }
+        openSheet('<h2>Bicikl nije spojen</h2><p class="note">' + (hasBT ? 'Bez bicikla nema snage, kadence ni prijedloga otpora. Trening tada radi kao štoperica s ciljevima.' : noBtText + ' Trening ovdje radi kao štoperica s ciljevima.') + '</p>' +
+          (hasBT ? '<button class="btn primary" type="button" data-act="start-bike">Spoji bicikl i kreni</button>' : '') + '<button class="btn" type="button" data-act="start-bare">Vozi bez podataka</button><button class="btn" type="button" data-act="sheet-x">Odustani</button>');
+        break;
+      case 'start-bare': closeSheet(); start(); break;
+      case 'start-bike': closeSheet(); audioInit(); connectBike().then(() => { if (bike.connected && !ride) start(); else if (!bike.connected) openSheet(connHtml(), 'conn'); }); break;
+      case 'resume': closeSheet(); resume(); break;
+      case 'resume-drop': closeSheet(); snapDrop(); break;
+      case 'copy-url': copy(location.href.split('#')[0], 'Adresa je kopirana. Zalijepi je u Bluefy.'); break;
       case 'bike-on': connectBike(); break;
       case 'bike-off': disconnectBike(); break;
       case 'hr-on': connectHr(); break;
@@ -1125,19 +1202,16 @@ const App = (() => {
       case 'pause':
         if (!ride) return;
         ride.paused = !ride.paused; ride.last = performance.now();
-        el.rPause.innerHTML = ride.paused ? I.playBig : I.pause; el.rPause.setAttribute('aria-label', ride.paused ? 'Nastavi' : 'Pauza'); paint(); break;
+        el.rPause.innerHTML = ride.paused ? I.playBig : I.pause; el.rPause.setAttribute('aria-label', ride.paused ? 'Nastavi' : 'Pauza'); paint(); snap(); break;
       case 'skip': if (ride && !ride.done) { ride.frac = 0; if (ride.i >= ride.wo.segs.length - 1) finish(); else { ride.i++; ride.segT = 0; segEnter(false); paint(); } } break;
       case 'end':
-        if (!ride || ride.done) return;
-        if (ride.wo.type === 'ramp' && ride.wo.segs[ride.i].kind === 'work') { rampStop(); paint(); }
-        else ask('Završiti trening?', 'Odrađeni dio se sprema. Nedovršeni intervali računaju se kao neodrađeni.', 'Završi trening', true, finish);
-        break;
+        endAsk(); break;
       case 'sheet-ok': { const cb = sheetCb; closeSheet(); if (cb) cb(); break; }
       case 'sheet-x': closeSheet(); break;
-      case 'rpe-dec': if (ride && ride.rpe > 0) { ride.rpe--; renderSum(); } break;
-      case 'rpe-inc': if (ride && ride.rpe < 10) { ride.rpe++; renderSum(); } break;
+      case 'rpe-dec': if (ride && ride.rpe > 0) { ride.rpe--; renderSum(); snap(); } break;
+      case 'rpe-inc': if (ride && ride.rpe < 10) { ride.rpe++; renderSum(); snap(); } break;
       case 'save': if (ride && ride.entry) saveRide(); break;
-      case 'discard': ask('Odbaciti vožnju?', 'Vožnja se neće spremiti i razine ostaju iste.', 'Odbaci', true, () => { ride = null; go('home'); }); break;
+      case 'discard': ask('Odbaciti vožnju?', 'Vožnja se neće spremiti i razine ostaju iste.', 'Odbaci', true, () => { ride = null; snapDrop(); go('home'); }); break;
       case 'backup-show': $('backup-text').value = JSON.stringify({v: 1, real: lsGet(K + ':real'), demo: lsGet(K + ':demo'), settings}); break;
       case 'backup-copy': { const t = $('backup-text'); if (!t.value) t.value = JSON.stringify({v: 1, real: lsGet(K + ':real'), demo: lsGet(K + ':demo'), settings}); copy(t.value, 'Kopija je u međuspremniku.'); break; }
       case 'backup-load':
@@ -1162,7 +1236,7 @@ const App = (() => {
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.scrim.hidden) closeSheet(); });
 
-  loadProfile(); go('home');
+  loadProfile(); go('home'); offerResume();
   setInterval(() => { if (sheetMode === 'conn') liveMini(); if (view !== 'ride' && view !== 'sum') { const st = el.connDot.className; renderConnDot(st); } }, 1000);
   function renderConnDot(prev) { const now = settings.demo ? 'dot on' : bike.connected ? 'dot ' + (Date.now() - bike.last < 4000 ? 'on' : 'wait') : bike.busy ? 'dot wait' : 'dot '; if (now !== prev) el.connDot.className = now; }
   return {_test: {advance: dt => advance(dt, false), ride: () => ride, profile: () => profile, bike, onIBD, go}};
