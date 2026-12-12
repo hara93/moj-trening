@@ -1,5 +1,12 @@
 # Promjene
 
+## 1.31.0 — 12. 12. 2026.
+
+- Zaslon Bicikl predlaže današnju vožnju prema rasporedu utakmica: na dan utakmice bez vožnje, dan prije i dan poslije samo lagani oporavak, dva dana prije mirna baza, tri dana prije tempo, a teška vožnja samo kad su do utakmice četiri dana ili više i najviše jednom tjedno.
+- Prijedlog uzima u obzir jutarnju provjeru (energija, noge, bol), težak trening u zadnjih 36 sati i tjedan s dvije utakmice.
+- Tipka Otvori bicikl prenosi predloženu vrstu i trajanje na stranicu bicikla kad se otvori u istom pregledniku.
+- Položeni raspored vožnje na stranici bicikla ostavlja gornji lijevi kut prazan, jer ekran bicikla ondje prikazuje svoje podatke. Pokazivač snage je u sredini i veći, a ciljani otpor istaknut.
+
 ## 1.30.0 — 12. 12. 2026.
 
 - Kartica Bicikl otvara zaslon s dva izbora: Otvori bicikl i Upiši odrađenu vožnju. Ispod su zadnje upisane vožnje.

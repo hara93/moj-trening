@@ -46,3 +46,29 @@ test('TodayModel and the calendar share the rule instead of keeping copies',()=>
     planned:[{id:'legs',kind:'protocol',name:'Noge',date,items:[legs]}]});
   assert.notEqual(result.action.id,'legs','heavy legs are not offered the day after a match');
 });
+
+test('the bike ride for today follows the match days, the morning check and one hard ride a week',()=>{
+  const at=(day,h=10)=>new Date(day+'T'+String(h).padStart(2,'0')+':00:00').getTime(),today='2026-12-12';
+  const adv=(matchDates,extra={})=>Today.bikeAdvice({now:at(today),settings:{matchDay:-1,matchDates},logs:[],planned:[],...extra});
+  const pick=r=>[r.ride,r.minutes];
+  assert.deepEqual(pick(adv({'2026-12-12':1})),['none',0]);
+  assert.deepEqual(pick(adv({'2026-12-13':1})),['rec',20]);
+  assert.deepEqual(pick(adv({'2026-12-11':1})),['rec',30]);
+  assert.deepEqual(pick(adv({'2026-12-14':1})),['z2',45]);
+  assert.deepEqual(pick(adv({'2026-12-15':1})),['tempo',45]);
+  assert.deepEqual(pick(adv({'2026-12-17':1})),['vo2',45]);assert.equal(adv({'2026-12-17':1}).gap,5);
+  assert.deepEqual(pick(adv({})),['vo2',45]);assert.equal(adv({}).next,null);
+  // a week with two matches stays easy even with room before the next one
+  assert.deepEqual(pick(adv({'2026-12-08':1,'2026-12-13':1})),['rec',20]);
+  assert.deepEqual(pick(Today.bikeAdvice({now:at('2026-12-10'),settings:{matchDay:-1,matchDates:{'2026-12-08':1,'2026-12-13':1}},logs:[],planned:[]})),['z2',30]);
+  // the morning check and yesterday's hard session come before the calendar
+  const check=v=>({date:today,energy:3,legs:2,pain:0,...v});
+  assert.equal(adv({},{checkin:check({energy:2})}).ride,'rec');assert.equal(adv({},{checkin:check({legs:4})}).ride,'rec');
+  assert.equal(adv({},{checkin:check({newPain:true,pain:2})}).ride,'none');
+  assert.equal(adv({},{logs:[{kind:'protocol',at:at('2026-12-11',18),secs:3600,srpe:8,items:[{done:true,setsDone:3}]}]}).ride,'rec');
+  // one hard ride a week; a logged session today closes the day
+  const ride=(day,srpe)=>({kind:'team',teamType:'bike',historyId:'b'+day,name:'Vožnja',at:at(day,9),secs:2700,srpe});
+  assert.deepEqual(pick(adv({},{logs:[ride('2026-12-08',8)]})),['z2',45]);
+  assert.deepEqual(pick(adv({},{logs:[ride('2026-12-08',5)]})),['vo2',45]);
+  assert.equal(adv({},{logs:[ride('2026-12-12',5)]}).ride,'none');
+});

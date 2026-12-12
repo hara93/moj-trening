@@ -328,6 +328,44 @@
       easy: easyPlan(plan, exercises), heavy: heavyLegs(plan, exercises) });
   }
 
+  // 1.31.0: which ride on the indoor bike fits today. The same match days as the gym and field rules: nothing on a match
+  // day, only easy spinning the day before and the day after, no intervals two days before, tempo at the latest three
+  // days before, hard intervals only with four or more days to the match and once a week. ride is the bike page's
+  // workout key (rec, z2, tempo, vo2) or 'none'.
+  function bikeAdvice(raw) {
+    var input = plain(raw) ? raw : {};
+    var now = finite(input.now) && dateKey(input.now) ? input.now : Date.now(), today = dateKey(now);
+    var planned = (Array.isArray(input.planned) ? input.planned : []).filter(function (plan) { return plain(plan) && validDate(plan.date) && !plan.skip; });
+    var logs = logsBefore(input.logs, now), checkin = currentCheckin(input.checkin, today);
+    var context = matchContext(input.settings, planned, logs, today);
+    var out = function (ride, minutes, title, why) {
+      return freeze({ version: 1, date: today, ride: ride, minutes: minutes, title: title, text: why, gap: context.gap, since: context.since, next: context.next });
+    };
+    var todays = logs.filter(function (log) { return dateKey(log.at) === today && actualWork(log); });
+    if (context.gap === 0 || todays.some(function (log) { return log.kind === 'team' && log.teamType === 'match'; }))
+      return out('none', 0, 'Danas bez vožnje', 'Danas je utakmica. Bicikl ostavi za sutra, za lagani oporavak.');
+    if (painLevel(checkin) >= 3) return out('none', 0, 'Danas bez vožnje', 'Jutarnja provjera bilježi novu ili jaku bol. Odmori i prati kako se razvija.');
+    if (todays.length) return out('none', 0, 'Za danas je dovoljno', 'Danas već imaš zabilježen trening. Druga sesija isti dan ne pomaže oporavku.');
+    if (context.gap === 1) return out('rec', 20, 'Oporavak, do 20 min', 'Sutra je utakmica. Samo lagano okretanje bez napora, ili odmor.');
+    if (context.since === 1) return out('rec', 30, 'Oporavak, 30 min', 'Jučer je bila utakmica. Lagana vožnja pomaže nogama, bez intervala.');
+    var recentHard = logs.some(function (log) {
+      return (now - log.at) / 3600000 <= 36 && actualWork(log) && ((log.kind === 'team' && log.teamType === 'match') || (log.srpe >= 7 && log.secs >= 1800));
+    });
+    if (checkin && (checkin.energy <= 2 || checkin.legs >= 4)) return out('rec', 30, 'Oporavak, 30 min', 'Jutarnja provjera pokazuje malo energije ili teške noge. Danas samo lagano.');
+    if (recentHard) return out('rec', 30, 'Oporavak, 30 min', 'U zadnjih 36 sati imaš težak trening ili utakmicu. Danas samo lagano.');
+    if (painLevel(checkin) === 2) return out('z2', 30, 'Baza, 30 min', 'Jutarnja provjera bilježi bol. Mirna vožnja je u redu samo ako ne boli; prekini ako se pojača.');
+    if (context.weekCount >= 2 || context.between) return out('z2', 30, 'Baza, 30 min', 'Tjedan s dvije utakmice: samo mirna vožnja, bez intervala.');
+    if (context.gap === 2) return out('z2', 45, 'Baza, 45 min', 'Utakmica je za dva dana. Mirna vožnja bez intervala čuva noge.');
+    if (context.gap === 3) return out('tempo', 45, 'Tempo, 45 min', 'Utakmica je za tri dana. Ovo je zadnji dan za umjereno težak trening.');
+    var monday = shift(today, -weekday(today));
+    var hardThisWeek = logs.some(function (log) {
+      return log.kind === 'team' && log.teamType === 'bike' && dateKey(log.at) >= monday && log.srpe >= 7 && actualWork(log);
+    });
+    if (hardThisWeek) return out('z2', 45, 'Baza, 45 min', 'Ovaj tjedan već imaš jednu tešku vožnju. Druga je mirna.');
+    return out('vo2', 45, 'VO2 max, 45 min', context.gap === null ? 'U rasporedu nema utakmice u idućih tjedan dana. Dobar dan za tešku vožnju.'
+      : 'Do utakmice je ' + context.gap + ' dana. Dobar dan za tešku vožnju, jednom tjedno.');
+  }
+
   function suggest(raw) {
     var input = plain(raw) ? raw : {};
     var now = finite(input.now) && dateKey(input.now) ? input.now : Date.now();
@@ -631,6 +669,6 @@
       { type: 'protocol', id: selected.id });
   }
 
-  return freeze({ version: 1, suggest: suggest, matchRule: matchRule, painLevel: painLevel, painAreasOf: painAreasOf,
+  return freeze({ version: 1, suggest: suggest, bikeAdvice: bikeAdvice, matchRule: matchRule, painLevel: painLevel, painAreasOf: painAreasOf,
     painHolds: painHolds, warmupPart: warmupPart, painAreas: PAIN_AREAS, painAreasFor: PAIN_AREAS_FOR, dateKey: dateKey, validDate: validDate });
 });

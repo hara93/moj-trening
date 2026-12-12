@@ -197,33 +197,41 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 .r-prof svg{display:block;width:100%;height:100%}
 .r-prof i{position:absolute;left:0;top:0;bottom:0;background:rgba(6,9,20,.62)}
 .r-prof b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 10px rgba(255,255,255,.7)}
-/* Laid flat: the phone on the handlebar, or its picture on the bike's screen. Sizes follow the height, so the same layout fills 850 x 390 and 1920 x 1080. */
+/* Laid flat: the phone on the handlebar, or its picture on the bike's screen. Sizes follow the height, so the same layout fills 850 x 390 and 1920 x 1080.
+   The bike's screen draws its own numbers over the top left corner (about 14% of the width, 32% of the height), so that corner stays empty:
+   the gauge sits in the middle, resistance and cadence low on the left, the clock, pulse and controls on the right. */
 @media (orientation:landscape) and (min-aspect-ratio:13/9){
 .app[data-view="ride"]{max-width:none;--u:1vh;padding-top:max(10px,env(safe-area-inset-top,0px))}
 @supports (height:1dvh){.app[data-view="ride"]{--u:1dvh}}
-.app[data-view="ride"] .g2{left:8%;top:20%}
-.ride{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:calc(6*var(--u));row-gap:calc(2*var(--u));overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
-.r-top{grid-column:1/-1}
+.app[data-view="ride"] .g2{left:calc(50% - 180px);top:20%}
+.ride{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:calc(4*var(--u));row-gap:calc(2*var(--u));overflow:hidden;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+.r-top{grid-column:1/-1;grid-row:1;padding-left:22%}
 .r-top .pill{height:max(34px,calc(7*var(--u)));font-size:max(14px,calc(3*var(--u)))}
-.gauge{grid-column:1;grid-row:2/5;width:min(calc(60*var(--u)),42vw);margin:0;align-self:center}
-.g-center .lab,.g-center .sec{font-size:max(12px,calc(3*var(--u)));line-height:1.4}
-.cue{height:max(40px,calc(8.5*var(--u)));border-radius:calc(5*var(--u));font-size:max(15px,calc(3.6*var(--u)))}
-.r-count{grid-column:2;grid-row:2;margin:0;align-self:center}
-.r-count .num{font-size:calc(21*var(--u));line-height:1}
+.gauge{grid-column:2;grid-row:2/5;width:min(calc(70*var(--u)),44vw);margin:0;align-self:end}
+.g-center .lab,.g-center .sec{font-size:max(13px,calc(3.6*var(--u)));line-height:1.4}
+.cue{height:max(42px,calc(10*var(--u)));border-radius:calc(5*var(--u));padding:0 max(20px,calc(4.5*var(--u)));font-size:max(16px,calc(4.4*var(--u)))}
+.cue svg{width:max(18px,calc(4.2*var(--u)));height:max(18px,calc(4.2*var(--u)))}
+.r-count{grid-column:3;grid-row:2;margin:0;align-self:center}
+.r-count .num{font-size:calc(19*var(--u));line-height:1}
 .r-count .sec{font-size:max(14px,calc(3.6*var(--u)));line-height:1.3}
-.r-tiles{grid-column:2;grid-row:3;margin:0;padding:0;gap:calc(2*var(--u))}
-.rt{padding:calc(1.6*var(--u)) calc(2.6*var(--u));border-radius:calc(4*var(--u))}
-.rt .lab,.rt small{font-size:max(11px,calc(2.7*var(--u)));line-height:1.3}
-.rt .num{font-size:calc(8.4*var(--u));line-height:1.1}
-.r-ctl{grid-column:2;grid-row:4;margin:0;padding:0;gap:calc(5*var(--u))}
+.r-tiles{display:contents}
+.rt{padding:calc(1.8*var(--u)) calc(3*var(--u));border-radius:calc(4*var(--u));align-self:end}
+.rt .lab{font-size:max(11px,calc(2.8*var(--u)));line-height:1.3}
+.rt small{font-size:max(12px,calc(3.4*var(--u)));line-height:1.3}
+.rt .num{font-size:calc(11*var(--u));line-height:1.05}
+.rt:nth-child(2){grid-column:1;grid-row:3}
+#rResTile small{font-size:max(15px,calc(5*var(--u)));font-weight:800;color:var(--text)}
+#rResTile.hint small{color:var(--state)}
+.g-center .sec{font-size:max(15px,calc(4.6*var(--u)));font-weight:800;color:var(--text)}
+.rt:nth-child(1){grid-column:1;grid-row:4}
+.rt:nth-child(3){grid-column:3;grid-row:3}
+.r-ctl{grid-column:3;grid-row:4;margin:0;padding:0;gap:calc(5*var(--u));align-self:center}
 .rc{width:max(46px,calc(10*var(--u)));height:max(46px,calc(10*var(--u)));border-radius:50%}
 .rc.main{width:max(52px,calc(12*var(--u)));height:max(52px,calc(12*var(--u)));border-radius:50%}
 .rc.wide{width:auto;border-radius:calc(6*var(--u));font-size:max(14px,calc(3*var(--u)))}
-.r-prof{display:block;grid-column:1/-1;grid-row:5;height:calc(9*var(--u))}
 .rc svg{width:max(20px,calc(4*var(--u)));height:max(20px,calc(4*var(--u)))}
 .rc.main svg{width:max(24px,calc(5*var(--u)));height:max(24px,calc(5*var(--u)))}
-.cue{padding:0 max(20px,calc(4*var(--u)))}
-.cue svg{width:max(18px,calc(3.6*var(--u)));height:max(18px,calc(3.6*var(--u)))}
+.r-prof{display:block;grid-column:1/-1;grid-row:5;height:calc(8*var(--u))}
 }
 </style>
 <main class="view ride" id="v-ride" hidden>
@@ -649,6 +657,12 @@ const App = (() => {
   }
   const saveProfile = () => lsSet(pkey(), profile);
   const sel = {minutes: settings.minutes, legs: settings.legs, pick: null};
+  // Moj trening can hand over today's ride in the address: ?t=tempo&m=45 (its match rules pick it)
+  let fromApp = false;
+  try {
+    const q = new URLSearchParams(location.search), t = q.get('t'), m = +q.get('m');
+    if (['rec', 'z2', 'tempo', 'vo2', 'sprint'].indexOf(t) >= 0) { sel.pick = t; fromApp = true; if ([30, 45, 60].indexOf(m) >= 0) sel.minutes = m; }
+  } catch (e) {}
 
   // ---------- Bluetooth: the bike (FTMS) and an optional heart-rate strap
   const bike = {dev: null, connected: false, busy: false, manual: false, name: '', last: 0, pk: 0, d: {}, log: [], resDiv: 1, range: null, msg: ''};
@@ -791,7 +805,7 @@ const App = (() => {
   function planToday() {
     const rec = Core.recommend(profile, sel.legs, Date.now()), type = sel.pick || rec.type;
     const wo = Core.build(type, profile.levels[type] || 1, sel.minutes);
-    const why = sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
+    const why = fromApp && sel.pick === type ? 'Prijedlog Mog treninga prema rasporedu utakmica.' : sel.pick && sel.pick !== rec.type ? 'Tvoj izbor. Preporuka za danas je ' + TYPES[rec.type].name + '.' : rec.why;
     return {wo, why, rec};
   }
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -807,7 +821,7 @@ const App = (() => {
     const {wo, why, rec} = planToday(), mine = sel.pick && sel.pick !== rec.type;
     el.hTitle.textContent = 'Spreman za ' + ACC[wo.type] + '?';
     el.today.innerHTML =
-      '<div class="hero-top"><span class="chip">' + (mine ? 'Tvoj izbor' : 'Preporuka') + '</span><span class="lvl">' + (wo.level ? 'Razina ' + wo.level + '/10' : wo.type === 'ramp' ? 'FTP test' : 'Bez razine') + '</span></div>' +
+      '<div class="hero-top"><span class="chip">' + (fromApp && sel.pick === wo.type ? 'Moj trening' : mine ? 'Tvoj izbor' : 'Preporuka') + '</span><span class="lvl">' + (wo.level ? 'Razina ' + wo.level + '/10' : wo.type === 'ramp' ? 'FTP test' : 'Bez razine') + '</span></div>' +
       '<div><h2 class="wname">' + esc(wo.name) + '</h2><p class="struct sec">' + esc(Core.describe(wo, profile.ftp)) + '</p></div>' +
       profSvg(wo, 'prof') +
       '<p class="why sec">' + esc(why) + (wo.scale < .8 ? ' Skraćeno zbog vremena.' : '') + '</p>' +
@@ -1219,7 +1233,7 @@ const App = (() => {
       case 'legs-sheet': openSheet('<h2>Kakve su noge?</h2>' + opt('legs', 'fresh', sel.legs === 'fresh', 'Svježe', 'Teški trening može i dan nakon teškog.') + opt('legs', 'normal', sel.legs === 'normal', 'Normalno', 'Nakon teškog dana dolazi baza.') + opt('legs', 'tired', sel.legs === 'tired', 'Umorne', 'Danas samo lagani oporavak.') + '<button class="btn" type="button" data-act="sheet-x">Zatvori</button>'); break;
       case 'min': sel.minutes = settings.minutes = +v; saveSettings(); closeSheet(); renderToday(); break;
       case 'legs': sel.legs = settings.legs = v; sel.pick = null; saveSettings(); closeSheet(); renderToday(); break;
-      case 'pick-type': sel.pick = v; go('home'); break;
+      case 'pick-type': sel.pick = v; fromApp = false; go('home'); break;
       case 'start':
         if (settings.demo || bike.connected) { start(); break; }
         openSheet('<h2>Bicikl nije spojen</h2><p class="note">' + (hasBT ? 'Bez bicikla nema snage, kadence ni prijedloga otpora. Trening tada radi kao štoperica s ciljevima.' : noBtText + ' Trening ovdje radi kao štoperica s ciljevima.') + '</p>' +

@@ -320,7 +320,7 @@ function packVideo(e){ return e && (S.pack && S.pack.videos || {})[e.id] || ''; 
 function exAlt(e){ return e && e.alt && norm(e.alt) !== norm(e.name) ? e.alt : ''; }
 
 /* ---------- on-device storage ---------- */
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 const STORE_KEY = 'mt.data.v1';
 const BACKUP_KIND = 'moj-trening-backup', PACK_KIND = 'moj-trening-media-pack';
 const WORKOUT_FILE_KIND = 'moj-trening-protocol';
@@ -1887,8 +1887,13 @@ VIEWS.historyEdit = t => TrainingHistory.render({ mode:'edit', entry:historyDisp
 VIEWS.bike = function(){
   const now = Date.now(), rides = S.log.filter(l => l.kind === 'team' && l.teamType === 'bike' && l.at <= now).slice(0, 5);
   const row = (a, ic, t, m) => '<button class="row" ' + a + '><span class="thumb" style="background:#2C4640">' + pathIcon(ic, 28) + '</span><span class="tx"><span class="t">' + esc(t) + '</span><span class="m"><span>' + esc(m) + '</span></span></span>' + I.chev + '</button>';
+  // 1.31.0: today's ride by the match schedule (TodayModel.bikeAdvice); the link carries the choice to the bike page
+  const adv = TodayModel.bikeAdvice({ now, settings:{ matchDay:matchDay(), matchDates:matchDates() }, logs:S.log, planned:[], checkin:(S.settings.morningChecks || {})[dateKey(now)] || null });
+  const go = adv.ride === 'none' ? '' : ' data-ride="' + esc(adv.ride) + '" data-min="' + adv.minutes + '"';
   return '<div class="view gut">' + topbar(backBtn()) + '<h1 class="h1">Bicikl</h1><p class="sub">Vožnju vodi stranica bicikla. Odrađenu vožnju upiši ovdje, da uđe u povijest i tjedno opterećenje.</p>' +
-    '<div class="list" style="margin-top:14px">' + row('data-a="openBike"', I.bike, 'Otvori bicikl', 'Vođena vožnja · na iPhoneu u pregledniku Bluefy') +
+    '<section class="bike-advice" aria-label="Prijedlog za danas"><span class="bike-advice-k">Prijedlog za danas</span><strong>' + esc(adv.title) + '</strong><p>' + esc(adv.text) + '</p>' +
+    (adv.next ? '<small>Sljedeća utakmica: ' + esc(shortDate(new Date(adv.next + 'T12:00:00').getTime())) + '</small>' : '') + '</section>' +
+    '<div class="list" style="margin-top:14px">' + row('data-a="openBike"' + go, I.bike, adv.ride === 'none' ? 'Otvori bicikl' : 'Otvori bicikl: ' + adv.title, 'Vođena vožnja · na iPhoneu u pregledniku Bluefy') +
     row('data-a="teamNew" data-type="bike"', 'M12 4v16M4 12h16', 'Upiši odrađenu vožnju', 'Vrsta, minute i napor') + '</div>' +
     '<h2 class="h2">Zadnje vožnje</h2>' + (rides.length ? '<div class="list" style="margin-top:14px">' + rides.map(l => { const au = TrainingLoad.sessionAU(l);
       return '<button class="row" data-a="historyOpen" data-id="' + esc(l.historyId) + '"><span class="thumb" style="background:#2C4640">' + pathIcon(I.bike, 28) + '</span><span class="tx"><span class="t">' + esc(l.name) + '</span><span class="m"><span>' + esc(shortDate(l.at)) + ' · ' + Math.round(l.secs / 60) + ' min' + (au === null ? '' : ' · ' + Math.round(au) + ' j.n.') + '</span></span></span>' + I.chev + '</button>'; }).join('') + '</div>'
@@ -7490,7 +7495,7 @@ const A = {
     render();
   },
   tab: d => setTab(d.tab),
-  openBike: () => { location.href = './bicikl/'; },
+  openBike: (d={}) => { const ok = ['rec','z2','tempo','vo2','sprint'].includes(d.ride); location.href = './bicikl/' + (ok ? '?t=' + d.ride + '&m=' + (+d.min || 45) : ''); },
   bikeView: () => go({ v:'bike' }),
   back: () => {
     S.planAsk = false;   // the plan's restart question closes when you leave or come back to the field list
