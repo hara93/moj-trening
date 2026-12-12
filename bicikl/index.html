@@ -51,7 +51,8 @@ h1{font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.03em;text-wr
 .app[data-view="ride"][data-state="none"] .g2{opacity:.12}
 .app[data-view="sum"] .g2{left:calc(50% - 180px);top:-120px;background:#1FD67A;opacity:.28}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:44px;margin-bottom:16px}
-.top .date{font-size:13px;font-weight:500;color:var(--sec)}
+.top .back{display:flex;align-items:center;gap:4px;min-height:28px;margin-left:-4px;color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
+.top .date{display:block;font-size:13px;font-weight:500;color:var(--sec)}
 .top-r{display:flex;align-items:center;gap:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);flex:none;display:inline-block}
 .dot.on{background:var(--lime)}
@@ -611,6 +612,7 @@ const App = (() => {
   const LEGS = {fresh: 'svježe', normal: 'normalno', tired: 'umorne'};
   const GL = 132 * 1.5 * Math.PI; // length of the 270° gauge arc
   const I = {
+    back: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     chev: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
     play: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
     playBig: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
@@ -914,7 +916,7 @@ const App = (() => {
     if (v !== 'ride') app.dataset.state = 'none';
     if (full) return;
     const date = new Date().toLocaleDateString('hr-HR', {weekday: 'long', day: 'numeric', month: 'long'});
-    el.topL.innerHTML = v === 'home' ? '<span class="date">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</span>' : '<h1>' + {lib: 'Treninzi', prog: 'Napredak', set: 'Postavke'}[v] + '</h1>';
+    el.topL.innerHTML = v === 'home' ? '<a class="back" href="../">' + I.back + 'Moj trening</a><span class="date">' + esc(date.charAt(0).toUpperCase() + date.slice(1)) + '</span>' : '<h1>' + {lib: 'Treninzi', prog: 'Napredak', set: 'Postavke'}[v] + '</h1>';
     Array.prototype.forEach.call(el.tabs.children, b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     views[v].scrollTop = 0;
   }

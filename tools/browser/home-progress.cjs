@@ -151,8 +151,8 @@ async function homeChecks(page) {
     await home(page);
     await page.getByRole('heading', { name: 'Bok, Tomislav', exact: true }).waitFor();
     assert.equal(await action(page, 'homeGuide').count(), 0);
-    assert.equal(await page.locator('#dots .dot').count(), 5);
-    assert.equal(await page.locator('#car .hcard').count(), 5);
+    assert.equal(await page.locator('#dots .dot').count(), 6);
+    assert.equal(await page.locator('#car .hcard').count(), 6);
     assert.equal(await page.locator('.home .week [data-a="daySheet"]').count(), 7);
     assert.equal(await page.locator('.home-categories,.home-today,.home-checks').count(), 0);
     const overflow = await page.locator('#car').evaluate(node => getComputedStyle(node).overflowX);

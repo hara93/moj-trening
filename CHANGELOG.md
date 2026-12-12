@@ -1,5 +1,11 @@
 # Promjene
 
+## 1.29.0 — 12. 12. 2026.
+
+- Na početnoj je nova kartica Bicikl. Otvara stranicu za vođenu vožnju na sobnom biciklu, a s nje se poveznicom „Moj trening“ vraćaš natrag.
+- Stranica bicikla čuva vožnju u tijeku i nudi nastavak nakon ponovnog otvaranja, upozorava kad bicikl nije spojen i ima položeni raspored vožnje.
+- Podaci s bicikla na iPhoneu rade samo u pregledniku Bluefy. Vožnje se još ne upisuju u povijest ni u tjedno opterećenje Mog treninga.
+
 ## 1.28.0 — 17. 11. 2026.
 
 - Promjena ekipnog tjedna ili datuma i vremena utakmice automatski prilagođava neodrađene sezonske treninge. Započeti, djelomični i odrađeni treninzi te ručno uređene vježbe ostaju sačuvani.
