@@ -565,17 +565,32 @@ const Core = (() => {
     const k = String(Math.round(d.res)), m = map[k] || (map[k] = {n: 0, k: 0});
     m.n = Math.min(m.n + 1, 200); m.k += (d.p / d.cad - m.k) / m.n;
   }
-  function suggestRes(map, targetW, cad) {
+  // A sprint has no power target, so its knob position comes from the power the rider really holds in sprints (1.7 x FTP until
+  // a sprint ride is saved), at the middle of the sprint cadence: the position where an all-out effort lands at about 115 rpm.
+  const SPRINT_CAD = 115;
+  const sprintW = p => clamp(p.sprintW || p.ftp * 1.7, p.ftp * 1.3, p.ftp * 4);
+  const sprintLearn = (p, w) => Math.round(p.sprintW ? p.sprintW * .5 + w * .5 : w);
+  // reach: how far above the highest measured position an answer may lie (15 by default). A longer reach is a rough value: it
+  // follows the line through the top position and one at least 8 positions below it, so two neighbours' noise cannot swing it.
+  function suggestRes(map, targetW, cad, reach) {
     const pts = Object.keys(map || {}).map(k => ({r: +k, k: map[k].k, n: map[k].n})).filter(x => x.n >= 8).sort((a, b) => a.r - b.r);
     if (pts.length < 2 || !cad || !targetW) return null;
     for (let i = 1; i < pts.length; i++) if (pts[i].k < pts[i - 1].k) pts[i].k = pts[i - 1].k;
     const q = targetW / cad; let a = null, b = null;
     for (let i = 0; i < pts.length - 1; i++) if (pts[i].k <= q && q <= pts[i + 1].k && pts[i + 1].k > pts[i].k) { a = pts[i]; b = pts[i + 1]; break; }
-    if (!a) { if (q < pts[0].k) { a = pts[0]; b = pts[1]; } else { a = pts[pts.length - 2]; b = pts[pts.length - 1]; } }
+    if (!a) { if (q < pts[0].k) { a = pts[0]; b = pts[1]; } else { b = pts[pts.length - 1]; a = pts[pts.length - 2]; if (reach) for (let i = pts.length - 2; i >= 0; i--) { a = pts[i]; if (b.r - a.r >= 8) break; } } }
     if (b.k - a.k <= 1e-6) return null;
     const r = a.r + (q - a.k) * (b.r - a.r) / (b.k - a.k);
-    if (r < pts[0].r - 15 || r > pts[pts.length - 1].r + 15) return null;
+    if (r < pts[0].r - 15 || r > pts[pts.length - 1].r + (reach || 15)) return null;
     return clamp(Math.round(r), 1, 100);
+  }
+  // The knob for a sprint. rough: the position lies well above anything measured so far (a first sprint ride), so it is a value
+  // to try; once sprints are in the map the answer comes from measured positions.
+  function sprintRes(map, p) {
+    const w = sprintW(p), near = suggestRes(map, w, SPRINT_CAD);
+    if (near != null) return {r: near, rough: false};
+    const far = suggestRes(map, w, SPRINT_CAD, 40);
+    return far != null ? {r: far, rough: true} : null;
   }
 
   // FTMS Indoor Bike Data (0x2AD2). Only the fields a packet carries are returned, so split packets merge.
@@ -610,7 +625,7 @@ const Core = (() => {
     const peak = best60 > 0 ? best60 : (lastW ? lastW + 20 * clamp(partialMin || 0, 0, 1) : 0);
     return peak >= 100 ? Math.round(peak * .75) : null;
   }
-  return {TYPES, ORDER, clamp, fmtDur, build, target, inBand, describe, cue, adapt, recommend, learn, suggestRes, parseIBD, parseHR, rampFtp};
+  return {TYPES, ORDER, clamp, fmtDur, build, target, inBand, describe, cue, adapt, recommend, learn, suggestRes, SPRINT_CAD, sprintW, sprintLearn, sprintRes, parseIBD, parseHR, rampFtp};
 })();
 /*CORE-END*/
 
@@ -628,7 +643,7 @@ const App = (() => {
   const K = 'mt.bike.v1';
   // The page's own version. A browser can keep an old copy for a while (on iPhone there is no hard reload), so the page asks the
   // server which BUILD is current and moves to it. Change this line with every release of this page.
-  const BUILD = '2026-12-12.5';
+  const BUILD = '2026-12-12.6';
   // each workout has its own colour; lime is also the colour of "in the zone"
   const COLOR = {ramp: '#FFFFFF', rec: '#7CC0FF', z2: '#3CE0C8', tempo: '#C8F53C', vo2: '#FF8A5C', sprint: '#B79CFF'};
   const ACC = {ramp: 'ramp test', rec: 'oporavak', z2: 'bazu', tempo: 'tempo', vo2: 'VO2 max', sprint: 'sprint'};
@@ -668,6 +683,7 @@ const App = (() => {
     profile.levels = Object.assign({}, d.levels, s.levels || {});
     if (!Array.isArray(profile.history)) profile.history = [];
     if (!profile.resMap || typeof profile.resMap !== 'object') profile.resMap = {};
+    if (!(profile.sprintW > 0)) delete profile.sprintW;
     profile.ftp = clamp(Math.round(+profile.ftp || d.ftp), 80, 500);
   }
   const saveProfile = () => lsSet(pkey(), profile);
@@ -986,7 +1002,7 @@ const App = (() => {
     const before = [], after = []; let c = 0;
     wo.segs.forEach(s => { before.push(c); c += s.dur; });
     wo.segs.forEach((s, i) => { after.push(wo.total - before[i] - s.dur); });
-    return {wo, i: 0, segT: 0, T: 0, frac: 0, paused: false, done: false, last: performance.now(), agg: a, t: null, sc: [0, 1], z: [0, 1], sug: null, nextTxt: '', cueKey: '', recent: [], beepK: null, before, after, entry: null, rpe: 5, snapAt: 0};
+    return {wo, i: 0, segT: 0, T: 0, frac: 0, paused: false, done: false, last: performance.now(), agg: a, t: null, sc: [0, 1], z: [0, 1], sug: null, nsug: null, rough: false, nextTxt: '', cueKey: '', recent: [], beepK: null, before, after, entry: null, rpe: 5, snapAt: 0};
   }
   function rideUi(first) {
     const wo = ride.wo;
@@ -1039,15 +1055,19 @@ const App = (() => {
     [el.rZone, el.rZoneG].forEach(p => { p.setAttribute('stroke-dasharray', zl.toFixed(1) + ' 1000'); p.setAttribute('stroke-dashoffset', (-(za + 11)).toFixed(1)); });
     el.rLo.textContent = Math.round(ride.sc[0]); el.rHi.textContent = Math.round(ride.sc[1]);
     el.rCadT.textContent = t.max ? 'cilj 110+' : 'cilj ' + s.cad[0] + '–' + s.cad[1];
-    const sug = ride.sug = t.max ? null : Core.suggestRes(profile.resMap, t.w, (s.cad[0] + s.cad[1]) / 2);
+    const spr = t.max || (wo.segs[ride.i + 1] && wo.segs[ride.i + 1].max) ? Core.sprintRes(profile.resMap, profile) : null;
+    const sug = ride.sug = t.max ? (spr ? spr.r : null) : Core.suggestRes(profile.resMap, t.w, (s.cad[0] + s.cad[1]) / 2);
+    ride.rough = !!(spr && spr.rough);
     const n = wo.segs[ride.i + 1], ramp = wo.type === 'ramp' && s.kind === 'work';
     ride.nextTxt = ramp ? (n && n.kind === 'work' ? 'do sljedeće stepenice · zatim ' + n.w + ' W' : 'do kraja · zatim hlađenje')
       : n ? 'do kraja · zatim ' + lower(n.label.split(' · ')[0]) + ', ' + fmtDur(n.dur) : 'do kraja treninga';
+    // a sprint is too short to turn the knob in it: its position is shown and said in the last seconds before it
+    ride.nsug = n && n.max && !t.max && spr ? spr.r : null;
     el.rEnd.classList.toggle('wide', ramp);
     if (ramp) { el.rEnd.textContent = 'Ne mogu više'; el.rEnd.setAttribute('aria-label', 'Ne mogu više, završi test'); }
     else { el.rEnd.innerHTML = I.stop; el.rEnd.setAttribute('aria-label', 'Završi trening'); }
     if (!first) beep(s.kind === 'work' ? 1320 : 660, 350);
-    const spoken = first === 2 ? '' : first ? 'Krećemo. Zagrijavanje.' : s.kind === 'work' ? s.label.split(' · ')[0] + '. ' + (t.max ? 'Punom snagom.' : t.w + ' vata.') + (sug ? ' Otpor oko ' + sug + '.' : '') : s.kind === 'cool' ? 'Hlađenje.' : s.kind === 'fill' ? 'Baza do kraja.' : s.kind === 'warm' ? '' : 'Odmor.';
+    const spoken = first === 2 ? '' : first ? 'Krećemo. Zagrijavanje.' : s.kind === 'work' ? s.label.split(' · ')[0] + '. ' + (t.max ? 'Punom snagom.' : t.w + ' vata.') + (sug && !t.max ? ' Otpor oko ' + sug + '.' : '') : s.kind === 'cool' ? 'Hlađenje.' : s.kind === 'fill' ? 'Baza do kraja.' : s.kind === 'warm' ? '' : 'Odmor.';
     if (spoken) say(spoken);
   }
   function tick() {
@@ -1076,6 +1096,7 @@ const App = (() => {
       a.win.push(d.p); a.winSum += d.p; if (a.win.length > 60) a.winSum -= a.win.shift();
       if (a.win.length === 60 && a.winSum / 60 > a.best60) a.best60 = a.winSum / 60;
       if (s.kind === 'work' && ride.segT > (s.max ? 3 : 10)) { a.workSamp++; if (Core.inBand(t, d.p, ride.wo.type)) a.workIn++; }
+      if (s.max && ride.segT > 3) { a.spr = (a.spr || 0) + d.p; a.sprN = (a.sprN || 0) + 1; }
       a.acc[0] += d.p; a.acc[1]++;
     } else { a.win = []; a.winSum = 0; }
     if (d.cad) { a.nc++; a.sc += d.cad; }
@@ -1125,10 +1146,11 @@ const App = (() => {
     if (g1 - g0 > 6) { el.rGap.style.display = ''; el.rGap.setAttribute('stroke-dasharray', (g1 - g0).toFixed(1) + ' 1000'); el.rGap.setAttribute('stroke-dashoffset', (-g0).toFixed(1)); }
     else el.rGap.style.display = 'none';
     const turn = ride.sug && (c.state === 'low' || c.state === 'high') && /otpor/.test(c.text);
-    el.rResTile.classList.toggle('hint', !!turn);
-    el.rResT.textContent = turn ? 'okreni na ' + ride.sug : ride.sug ? 'oko ' + ride.sug : 'kotačić 1–100';
+    const pre = ride.nsug && left <= 8;
+    el.rResTile.classList.toggle('hint', !!(turn || pre));
+    el.rResT.textContent = pre ? (ride.rough ? 'za sprint probaj ' : 'za sprint ') + ride.nsug : turn ? 'okreni na ' + ride.sug : ride.sug ? (t.max && ride.rough ? 'probaj ' : 'oko ') + ride.sug : 'kotačić 1–100';
     const k = Math.ceil(left - 1e-6);
-    if (k !== ride.beepK) { ride.beepK = k; if (k >= 1 && k <= 3 && s.dur >= 10 && !ride.paused) beep(880, 90); }
+    if (k !== ride.beepK) { ride.beepK = k; if (k >= 1 && k <= 3 && s.dur >= 10 && !ride.paused) beep(880, 90); if (k === 8 && ride.nsug && s.dur >= 15 && !ride.paused) say(ride.rough ? 'Za sprint probaj otpor ' + ride.nsug + '.' : 'Za sprint otpor na ' + ride.nsug + '.'); }
   }
   function finish() {
     ride.done = true; clearInterval(timer); wakeOff();
@@ -1142,6 +1164,7 @@ const App = (() => {
       completion: wo.type === 'ramp' ? 1 : a.workPlanned ? clamp(a.workDone / a.workPlanned, 0, 1) : 1,
       hasPower: a.n > dur * .5, scale: wo.scale, src: settings.demo ? 'demo' : a.n ? 'live' : 'none',
     };
+    if (a.sprN >= 10) ride.entry.sprintW = Math.round(a.spr / a.sprN);
     if (wo.type === 'ramp') ride.entry.ftpNew = Core.rampFtp(a.best60, a.rampLastW, a.rampPartial);
     snap(); show('sum'); renderSum();
   }
@@ -1197,6 +1220,7 @@ const App = (() => {
     if (r.levelTo != null) profile.levels[e.type] = r.levelTo;
     profile.easyStreak = r.easyStreak; profile.failStreak = r.failStreak; profile.ftp = r.ftpTo;
     if (r.outcome === 'test') profile.ftpTestedAt = e.ts;
+    if (e.sprintW) profile.sprintW = Core.sprintLearn(profile, e.sprintW);
     e.result = {outcome: r.outcome, levelFrom: r.levelFrom, levelTo: r.levelTo, ftpFrom: r.ftpFrom, ftpTo: r.ftpTo};
     delete e.ftpNew;
     profile.history.unshift(e); if (profile.history.length > 200) profile.history.length = 200;
